@@ -1,0 +1,13 @@
+names:
+- fire
+- smoke
+nc: 2
+roboflow:
+  license: CC BY 4.0
+  project: forest-fire-and-smoke-nw1yo
+  url: https://universe.roboflow.com/master-candidate/forest-fire-and-smoke-nw1yo/dataset/5
+  version: 5
+  workspace: master-candidate
+test: ../test/images
+train: ../train/images
+val: ../valid/images

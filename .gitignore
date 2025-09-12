@@ -55,15 +55,13 @@ logs/
 *.sqlite
 *.sqlite3
 
-# Model files (too large for git)
-*.pt
+# Large model files (but allow code files in directories)
 *.pth
+*.pt
 *.onnx
 *.engine
 *.trt
 *.tflite
-weights/
-models/
 
 # Video files
 *.mp4
@@ -73,7 +71,7 @@ models/
 *.wmv
 *.flv
 
-# Image captures (can be large)
+# Large data directories (but allow code files)
 captures/
 src/captures/
 src/safty_detections/
@@ -88,8 +86,6 @@ src2/fire-and-smoke/
 src2/fire-and-smoke-finetuned/
 src2/handwash deduction/
 src2/ocr_plate_train5/
-
-# Additional missing paths
 src2/handwash deduction1/
 src2/safty/
 src2/output/
@@ -99,9 +95,22 @@ src/web/
 superres_plates/
 tracked_patches/
 runs/
-training_log.txt
+weights/*.pt
+weights/*.pth
+weights/*.onnx
+weights/*.engine
+weights/*.trt
+weights/*.tflite
+models/*.pt
+models/*.pth
+models/*.onnx
+models/*.engine
+models/*.trt
+models/*.tflite
+
+# Data files
 *.csv
-*.pth
+training_log.txt
 
 # Temporary files
 tmp/
@@ -125,3 +134,24 @@ secrets.json
 .mypy_cache/
 .dmypy.json
 dmypy.json
+
+# Allow important code files even in ignored directories
+!**/*.py
+!**/*.ipynb
+!**/*.md
+!**/*.txt
+!**/*.json
+!**/*.yaml
+!**/*.yml
+!**/*.cfg
+!**/*.ini
+!**/*.sh
+!**/*.bat
+!**/*.dockerfile
+!**/Dockerfile
+!**/requirements.txt
+!**/setup.py
+!**/README*
+!**/LICENSE*
+!**/CHANGELOG*
+!**/CONTRIBUTING*

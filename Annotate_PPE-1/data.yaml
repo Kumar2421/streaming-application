@@ -1,0 +1,18 @@
+names:
+- boots
+- dust mask
+- glass
+- gloves
+- helmet
+- person
+- safety vest
+nc: 7
+roboflow:
+  license: CC BY 4.0
+  project: annotate_ppe-hpmzx
+  url: https://universe.roboflow.com/senthil-kumar-xlyqt/annotate_ppe-hpmzx/dataset/1
+  version: 1
+  workspace: senthil-kumar-xlyqt
+test: ../test/images
+train: ../train/images
+val: ../valid/images
