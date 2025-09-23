@@ -1,0 +1,13 @@
+# Large files
+*.pt
+*.onnx
+*.engine
+*.db
+
+# Directories to ignore
+/captures/
+/safty_detections/
+/vehicle_detections/
+/__pycache__/
+/tmp*/
+/weights/
