@@ -1,0 +1,9 @@
+{
+  "streams": {
+    "cam1": "rtsp://admin:Admin%40123@103.110.239.201:560/live",
+    "cam2": "rtsp://admin:Admin%40123@103.110.239.201:561/live",
+    "cam3": "rtsp://admin:Admin%40123@103.110.239.201:563/live",
+    "cam4": "rtsp://admin:Admin%40123@121.200.50.147:554/live",
+    "cam5": "rtsp://admin:nspira%4012@182.78.12.230:1024"
+  }
+}

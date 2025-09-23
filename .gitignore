@@ -87,7 +87,6 @@ dist/
 *.npy
 *.npz
 *.csv
-*.json
 *.db
 *.sqlite3
 *.db-journal
