@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Image Gallery</title>
+    <link rel="stylesheet" href="/static/gallery.css">
+</head>
+<body>
+    <div class="gallery-container">
+        <div class="gallery-header">
+            <h1 class="gallery-title">Image Gallery</h1>
+            <a href="/" class="back-btn">← Back to Dashboard</a>
+        </div>
+
+        <div id="streams-view">
+            <div class="loading" id="loading">Loading streams...</div>
+            <div class="streams-grid" id="streams-grid"></div>
+        </div>
+
+        <div class="pagination" id="pagination"></div>
+    </div>
+
+    <!-- Modal -->
+    <div class="modal" id="imageModal">
+        <div class="modal-content">
+            <span class="close-btn" id="closeModal">&times;</span>
+            <div class="modal-images" id="modalImages"></div>
+        </div>
+    </div>
+
+    <script>
+        const grid = document.getElementById("streams-grid");
+        const loading = document.getElementById("loading");
+        const pagination = document.getElementById("pagination");
+        const modal = document.getElementById("imageModal");
+        const modalImages = document.getElementById("modalImages");
+        const closeModal = document.getElementById("closeModal");
+
+        const ITEMS_PER_PAGE = 8; 
+        let groupedData = [];
+        let currentPage = 1;
+
+        async function fetchImages() {
+            loading.style.display = "block";
+            try {
+                const res = await fetch(`/api/gallery/images/stream_cam2`);
+                const data = await res.json();
+
+                // Group by track_id
+                const groups = {};
+                data.images.forEach(img => {
+                    if (!groups[img.track_id]) {
+                        groups[img.track_id] = [];
+                    }
+                    groups[img.track_id].push(img);
+                });
+
+                // Convert to array
+                groupedData = Object.keys(groups).map(track_id => ({
+                    track_id,
+                    images: groups[track_id],
+                    representative: groups[track_id][0]
+                }));
+
+                renderPage();
+            } catch (err) {
+                console.error("Error fetching images:", err);
+            } finally {
+                loading.style.display = "none";
+            }
+        }
+
+        function renderPage() {
+            grid.innerHTML = "";
+            pagination.innerHTML = "";
+
+            const start = (currentPage - 1) * ITEMS_PER_PAGE;
+            const end = start + ITEMS_PER_PAGE;
+            const pageItems = groupedData.slice(start, end);
+
+            pageItems.forEach(group => {
+                const card = document.createElement("div");
+                card.className = "stream-card";
+                card.innerHTML = `
+                    <div class="img-wrapper">
+                        <img src="${group.representative.url}" alt="Image">
+                        <span class="badge">${group.images.length}</span>
+                    </div>
+                    <div class="card-info">
+                        <p>Track ID: ${group.track_id}</p>
+                    </div>
+                `;
+                card.addEventListener("click", () => openModal(group.images));
+                grid.appendChild(card);
+            });
+
+            renderPagination();
+        }
+
+        function renderPagination() {
+            const totalPages = Math.ceil(groupedData.length / ITEMS_PER_PAGE);
+            for (let i = 1; i <= totalPages; i++) {
+                const btn = document.createElement("button");
+                btn.textContent = i;
+                if (i === currentPage) btn.classList.add("active");
+                btn.addEventListener("click", () => {
+                    currentPage = i;
+                    renderPage();
+                });
+                pagination.appendChild(btn);
+            }
+        }
+
+        function openModal(images) {
+            modalImages.innerHTML = "";
+            images.forEach(img => {
+                const imgEl = document.createElement("img");
+                imgEl.src = img.url;
+                modalImages.appendChild(imgEl);
+            });
+            modal.style.display = "flex";
+        }
+
+        closeModal.addEventListener("click", () => {
+            modal.style.display = "none";
+        });
+
+        window.addEventListener("click", (e) => {
+            if (e.target === modal) {
+                modal.style.display = "none";
+            }
+        });
+
+        fetchImages();
+    </script>
+</body>
+</html>

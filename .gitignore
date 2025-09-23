@@ -1,157 +1,29 @@
-# Python
-__pycache__/
-*.py[cod]
-*$py.class
-*.so
-.Python
-build/
-develop-eggs/
-dist/
-downloads/
-eggs/
-.eggs/
-lib/
-lib64/
-parts/
-sdist/
-var/
-wheels/
-*.egg-info/
-.installed.cfg
-*.egg
-MANIFEST
-
-# Virtual environments
-.env
-.venv
-env/
-venv/
-ENV/
-env.bak/
-venv.bak/
-
-# IDE
-.vscode/
-.idea/
-*.swp
-*.swo
-*~
-
-# OS
-.DS_Store
-.DS_Store?
-._*
-.Spotlight-V100
-.Trashes
-ehthumbs.db
-Thumbs.db
-
-# Logs
-*.log
-logs/
-
-# Database files
-*.db
-*.sqlite
-*.sqlite3
-
-# Large model files (but allow code files in directories)
-*.pth
+# Large files and directories
 *.pt
+*.pth
 *.onnx
 *.engine
-*.trt
-*.tflite
+*.weights
 
-# Video files
-*.mp4
-*.avi
-*.mkv
-*.mov
-*.wmv
-*.flv
+# Training data and models
+models/
+weights/
+checkpoints/
 
-# Large data directories (but allow code files)
-captures/
-src/captures/
-src/safty_detections/
-src/firededuction/
-src/vehicle_detections/
-inputs/
-handwash--2/
-forest-fire-and-smoke-5/
-Annotate_PPE-1/
-src2/resized_plates/
-src2/fire-and-smoke/
-src2/fire-and-smoke-finetuned/
-src2/handwash deduction/
-src2/ocr_plate_train5/
-src2/handwash deduction1/
-src2/safty/
-src2/output/
-src2/templates/
-src/tmpg10jof8e/
-src/web/
-superres_plates/
-tracked_patches/
-runs/
-weights/*.pt
-weights/*.pth
-weights/*.onnx
-weights/*.engine
-weights/*.trt
-weights/*.tflite
-models/*.pt
-models/*.pth
-models/*.onnx
-models/*.engine
-models/*.trt
-models/*.tflite
+# Environment and IDE files
+.venv/
+venv/
+.vscode/
+.idea/
+__pycache__/
+*.py[cod]
+*.class
 
 # Data files
-*.csv
-training_log.txt
+src2/resized_plates/
+src2/fire_smoke_detection*/
 
-# Temporary files
-tmp/
-temp/
+# Logs and temporary files
+*.log
 *.tmp
-*.temp
 
-# Configuration files with sensitive data
-.env
-config.ini
-secrets.json
-
-# Jupyter Notebook
-.ipynb_checkpoints
-
-# pytest
-.pytest_cache/
-.coverage
-
-# mypy
-.mypy_cache/
-.dmypy.json
-dmypy.json
-
-# Allow important code files even in ignored directories
-!**/*.py
-!**/*.ipynb
-!**/*.md
-!**/*.txt
-!**/*.json
-!**/*.yaml
-!**/*.yml
-!**/*.cfg
-!**/*.ini
-!**/*.sh
-!**/*.bat
-!**/*.dockerfile
-!**/Dockerfile
-!**/requirements.txt
-!**/setup.py
-!**/README*
-!**/LICENSE*
-!**/CHANGELOG*
-!**/CONTRIBUTING*

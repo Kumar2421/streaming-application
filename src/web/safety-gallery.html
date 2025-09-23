@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Safety & Fire Detection Gallery</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css" />
+  <link rel="stylesheet" href="/static/gallery.css" />
+  <link rel="stylesheet" href="/static/safety-gallery.css" />
+</head>
+<body>
+  <div class="gallery-container">
+    <div class="gallery-header">
+      <div class="header-left">
+        <button onclick="location.href='/';" class="back-btn">
+          <i class="fas fa-arrow-left"></i> Back to Dashboard
+        </button>
+        <h1 class="gallery-title">Safety & Fire Detection Gallery</h1>
+      </div>
+    </div>
+
+    <!-- Tabs -->
+    <div class="gallery-tabs" id="galleryTabs">
+      <button class="gallery-tab active" data-type="all">All Detections</button>
+      <button class="gallery-tab" data-type="safty_detections">Safety Detections</button>
+      <button class="gallery-tab" data-type="firededuction">Fire Detections</button>
+    </div>
+
+    <!-- Gallery Content -->
+    <div class="safety-gallery">
+      <div id="safety-loading" class="safety-loading">
+        <div class="spinner"></div>
+        <p>Loading detections...</p>
+      </div>
+      <div id="safety-grid" class="safety-grid"></div>
+      <div id="safety-pagination" class="safety-pagination"></div>
+    </div>
+  </div>
+
+  <!-- Image Modal -->
+  <div id="imageModal" class="image-modal">
+    <button class="close-modal" onclick="closeModal()">&times;</button>
+    <button class="nav-button prev-button" onclick="navigateModal(-1)">
+      <i class="fas fa-chevron-left"></i>
+    </button>
+    <div class="modal-content">
+      <div class="image-loading">
+        <div class="spinner"></div>
+        <p>Loading image...</p>
+      </div>
+      <img id="modalImage" class="modal-image" src="" alt="" style="display: none;">
+      <div class="image-info">
+        <span id="imageName"></span>
+        <span id="imageSize"></span>
+        <span id="imageDate"></span>
+      </div>
+    </div>
+    <button class="nav-button next-button" onclick="navigateModal(1)">
+      <i class="fas fa-chevron-right"></i>
+    </button>
+  </div>
+
+  <script>
+    // Global variables
+    let allImages = [];
+    let currentImages = [];
+    let currentPage = 1;
+    let itemsPerPage = 12;
+    let currentType = 'all';
+    let currentModalIndex = 0;
+
+    // DOM elements
+    const safetyGrid = document.getElementById('safety-grid');
+    const loadingElement = document.getElementById('safety-loading');
+    const paginationElement = document.getElementById('safety-pagination');
+    const tabs = document.querySelectorAll('.gallery-tab');
+    const modal = document.getElementById('imageModal');
+    const modalImage = document.getElementById('modalImage');
+    const imageName = document.getElementById('imageName');
+    const imageSize = document.getElementById('imageSize');
+    const imageDate = document.getElementById('imageDate');
+
+    // Initialize the gallery
+    document.addEventListener('DOMContentLoaded', () => {
+      loadAllDetections();
+      setupTabListeners();
+    });
+
+    // Load all detection types
+    async function loadAllDetections() {
+      try {
+        showLoading(true);
+        const [safetyRes, fireRes] = await Promise.all([
+          fetch('/api/safety/gallery').then(res => res.json()),
+          fetch('/api/safety/images/safty_detections?limit=1000').then(res => res.json())
+        ]);
+
+        if (safetyRes.error) throw new Error(safetyRes.error);
+        if (fireRes.error) throw new Error(fireRes.error);
+
+        // Process and combine all images
+        allImages = [];
+        
+        // Add safety detections
+        if (safetyRes.detections) {
+          safetyRes.detections.forEach(detection => {
+            allImages.push({
+              id: detection.id,
+              name: detection.name,
+              type: detection.id,
+              count: detection.image_count,
+              latest: detection.latest_image
+            });
+          });
+        }
+
+        // Add individual fire detection images
+        if (fireRes.images) {
+          fireRes.images.forEach(img => {
+            allImages.push({
+              id: img.name,
+              name: img.name,
+              path: img.path,
+              size: img.size,
+              modified: img.modified,
+              type: 'firedetection'
+            });
+          });
+        }
+
+        // Sort by most recent first
+        allImages.sort((a, b) => (b.latest || b.modified || 0) - (a.latest || a.modified || 0));
+        
+        // Initial render
+        filterImages('all');
+        setupPagination();
+        showLoading(false);
+      } catch (error) {
+        console.error('Error loading detections:', error);
+        showError('Failed to load detections. Please try again later.');
+        showLoading(false);
+      }
+    }
+
+    // Filter images by type
+    function filterImages(type) {
+      currentType = type;
+      currentPage = 1;
+      
+      if (type === 'all') {
+        currentImages = [...allImages];
+      } else {
+        currentImages = allImages.filter(img => img.type === type);
+      }
+      
+      renderGallery();
+      setupPagination();
+    }
+
+    // Render the gallery
+    function renderGallery() {
+      const startIdx = (currentPage - 1) * itemsPerPage;
+      const endIdx = startIdx + itemsPerPage;
+      const pageImages = currentImages.slice(startIdx, endIdx);
+      
+      safetyGrid.innerHTML = '';
+      
+      if (pageImages.length === 0) {
+        safetyGrid.innerHTML = `
+          <div class="empty-state">
+            <i class="fas fa-images"></i>
+            <p>No ${currentType === 'all' ? '' : currentType + ' '}images found</p>
+          </div>
+        `;
+        return;
+      }
+      
+      pageImages.forEach((img, index) => {
+        const imgElement = document.createElement('div');
+        imgElement.className = 'safety-item';
+        imgElement.innerHTML = `
+          <div class="safety-image-container">
+            <img src="${img.path || `/api/safety/image/${img.id}`}" 
+                 alt="${img.name}" 
+                 class="safety-image"
+                 loading="lazy"
+                 onerror="this.onerror=null; this.src='/static/placeholder.jpg'"
+                 onclick="openModal(${startIdx + index})">
+          </div>
+          <div class="safety-info">
+            <div class="safety-title" title="${img.name}">${img.name}</div>
+            <div class="safety-meta">
+              <span>${formatFileSize(img.size || 0)}</span>
+              <span>${formatDate(img.modified || img.latest)}</span>
+            </div>
+          </div>
+        `;
+        safetyGrid.appendChild(imgElement);
+      });
+    }
+
+    // Setup pagination
+    function setupPagination() {
+      const totalPages = Math.ceil(currentImages.length / itemsPerPage);
+      paginationElement.innerHTML = '';
+      
+      if (totalPages <= 1) return;
+      
+      // Previous button
+      const prevBtn = document.createElement('button');
+      prevBtn.className = 'page-button';
+      prevBtn.innerHTML = '<i class="fas fa-chevron-left"></i>';
+      prevBtn.disabled = currentPage === 1;
+      prevBtn.onclick = () => changePage(currentPage - 1);
+      paginationElement.appendChild(prevBtn);
+      
+      // Page numbers
+      const maxVisiblePages = 5;
+      let startPage = Math.max(1, currentPage - Math.floor(maxVisiblePages / 2));
+      let endPage = Math.min(totalPages, startPage + maxVisiblePages - 1);
+      
+      if (endPage - startPage + 1 < maxVisiblePages) {
+        startPage = Math.max(1, endPage - maxVisiblePages + 1);
+      }
+      
+      if (startPage > 1) {
+        const firstPageBtn = document.createElement('button');
+        firstPageBtn.className = 'page-button';
+        firstPageBtn.textContent = '1';
+        firstPageBtn.onclick = () => changePage(1);
+        paginationElement.appendChild(firstPageBtn);
+        
+        if (startPage > 2) {
+          const ellipsis = document.createElement('span');
+          ellipsis.textContent = '...';
+          ellipsis.style.padding = '0 8px';
+          paginationElement.appendChild(ellipsis);
+        }
+      }
+      
+      for (let i = startPage; i <= endPage; i++) {
+        const pageBtn = document.createElement('button');
+        pageBtn.className = `page-button ${i === currentPage ? 'active' : ''}`;
+        pageBtn.textContent = i;
+        pageBtn.onclick = () => changePage(i);
+        paginationElement.appendChild(pageBtn);
+      }
+      
+      if (endPage < totalPages) {
+        if (endPage < totalPages - 1) {
+          const ellipsis = document.createElement('span');
+          ellipsis.textContent = '...';
+          ellipsis.style.padding = '0 8px';
+          paginationElement.appendChild(ellipsis);
+        }
+        
+        const lastPageBtn = document.createElement('button');
+        lastPageBtn.className = 'page-button';
+        lastPageBtn.textContent = totalPages;
+        lastPageBtn.onclick = () => changePage(totalPages);
+        paginationElement.appendChild(lastPageBtn);
+      }
+      
+      // Next button
+      const nextBtn = document.createElement('button');
+      nextBtn.className = 'page-button';
+      nextBtn.innerHTML = '<i class="fas fa-chevron-right"></i>';
+      nextBtn.disabled = currentPage === totalPages;
+      nextBtn.onclick = () => changePage(currentPage + 1);
+      paginationElement.appendChild(nextBtn);
+    }
+
+    // Change page
+    function changePage(page) {
+      if (page < 1 || page > Math.ceil(currentImages.length / itemsPerPage)) return;
+      currentPage = page;
+      renderGallery();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // Setup tab listeners
+    function setupTabListeners() {
+      tabs.forEach(tab => {
+        tab.addEventListener('click', () => {
+          tabs.forEach(t => t.classList.remove('active'));
+          tab.classList.add('active');
+          filterImages(tab.dataset.type);
+        });
+      });
+    }
+
+    // Show/hide loading state
+    function showLoading(show) {
+      loadingElement.style.display = show ? 'flex' : 'none';
+      safetyGrid.style.display = show ? 'none' : 'grid';
+      paginationElement.style.display = show ? 'none' : 'flex';
+    }
+
+    // Show error message
+    function showError(message) {
+      safetyGrid.innerHTML = `
+        <div class="empty-state">
+          <i class="fas fa-exclamation-triangle"></i>
+          <p>${message}</p>
+        </div>
+      `;
+    }
+
+    // Format file size
+    function formatFileSize(bytes) {
+      if (bytes === 0) return '0 Bytes';
+      const k = 1024;
+      const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+      const i = Math.floor(Math.log(bytes) / Math.log(k));
+      return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+    }
+
+    // Format date
+    function formatDate(timestamp) {
+      if (!timestamp) return 'Unknown date';
+      const date = new Date(timestamp * 1000);
+      return date.toLocaleDateString() + ' ' + date.toLocaleTimeString();
+    }
+
+    // Modal functions
+    function openModal(index) {
+      currentModalIndex = index;
+      const img = currentImages[index];
+      
+      // Show loading state
+      const modalContent = modal.querySelector('.modal-content');
+      const loading = modalContent.querySelector('.image-loading');
+      loading.style.display = 'flex';
+      modalImage.style.display = 'none';
+      
+      // Set image source
+      modalImage.onload = () => {
+        loading.style.display = 'none';
+        modalImage.style.display = 'block';
+      };
+      
+      modalImage.src = img.path || `/api/safety/image/${img.id}`;
+      imageName.textContent = img.name;
+      imageSize.textContent = formatFileSize(img.size || 0);
+      imageDate.textContent = formatDate(img.modified || img.latest);
+      
+      // Show modal
+      modal.classList.add('active');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeModal() {
+      modal.classList.remove('active');
+      document.body.style.overflow = 'auto';
+    }
+
+    function navigateModal(direction) {
+      const newIndex = currentModalIndex + direction;
+      if (newIndex >= 0 && newIndex < currentImages.length) {
+        openModal(newIndex);
+      }
+    }
+
+    // Close modal when clicking outside the image
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) {
+        closeModal();
+      }
+    });
+
+    // Keyboard navigation
+    document.addEventListener('keydown', (e) => {
+      if (!modal.classList.contains('active')) return;
+      
+      switch (e.key) {
+        case 'Escape':
+          closeModal();
+          break;
+        case 'ArrowLeft':
+          navigateModal(-1);
+          break;
+        case 'ArrowRight':
+          navigateModal(1);
+          break;
+      }
+    });
+  </script>
+</body>
+</html>

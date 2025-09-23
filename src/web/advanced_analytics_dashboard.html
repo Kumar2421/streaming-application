@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Advanced Analytics Dashboard</title>
+    <link rel="stylesheet" href="/static/css/advanced_analytics_dashboard.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+
+<body>
+    <div class="advanced-dashboard">
+        <!-- Header -->
+        <header class="dashboard-header">
+            <div class="header-left">
+                <h1>Advanced Analytics Dashboard</h1>
+                <div class="stream-info">
+                    <span id="current-stream">Stream: Loading...</span>
+                    <span id="connection-status" class="status-indicator">Connecting...</span>
+                </div>
+            </div>
+            <div class="header-right">
+                <div class="time-range-selector">
+                    <label>Time Range:</label>
+                    <select id="time-range">
+                        <option value="1">Last Hour</option>
+                        <option value="6">Last 6 Hours</option>
+                        <option value="24" selected>Last 24 Hours</option>
+                        <option value="168">Last Week</option>
+                    </select>
+                </div>
+                <button id="export-data" class="export-btn">Export Data</button>
+            </div>
+        </header>
+
+        <!-- Main Content Grid -->
+        <div class="dashboard-grid">
+            <!-- Main Video Feed with Advanced Overlays -->
+            <div class="main-video-section">
+                <div class="video-container">
+                    <img id="live-stream" src="" alt="Live Stream">
+                    <canvas id="detection-overlay"></canvas>
+                    <canvas id="zone-overlay"></canvas>
+                    <div class="video-controls">
+                        <button id="play-pause" class="control-btn">⏸️</button>
+                        <button id="fullscreen" class="control-btn">⛶</button>
+                        <button id="record" class="control-btn">🔴</button>
+                    </div>
+                    <div class="detection-zone-info">
+                        <div id="zone-count" class="zone-banner">
+                            <span class="zone-label">DETECTION ZONE</span>
+                            <span class="zone-count">COUNT: <span id="current-count">0</span></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Advanced Analytics Panel -->
+            <div class="analytics-panel">
+                <!-- Real-time Statistics -->
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-icon">👥</div>
+                        <div class="stat-content">
+                            <div class="stat-label">Current Count</div>
+                            <div class="stat-value" id="current-count-stat">0</div>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon">📊</div>
+                        <div class="stat-content">
+                            <div class="stat-label">Average Count</div>
+                            <div class="stat-value" id="average-count">0.0</div>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon">📈</div>
+                        <div class="stat-content">
+                            <div class="stat-label">Maximum Count</div>
+                            <div class="stat-value" id="maximum-count">0</div>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon">🔢</div>
+                        <div class="stat-content">
+                            <div class="stat-label">Total Detected</div>
+                            <div class="stat-value" id="total-detected">0</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Advanced Heatmap -->
+                <div class="heatmap-section">
+                    <h3>Crowd Density Heatmap</h3>
+                    <div class="heatmap-container">
+                        <canvas id="advanced-heatmap"></canvas>
+                        <div class="heatmap-legend">
+                            <div class="legend-item">
+                                <div class="legend-color low"></div>
+                                <span>Low Density</span>
+                            </div>
+                            <div class="legend-item">
+                                <div class="legend-color medium"></div>
+                                <span>Medium Density</span>
+                            </div>
+                            <div class="legend-item">
+                                <div class="legend-color high"></div>
+                                <span>High Density</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Advanced Bird's Eye View -->
+                <div class="bev-section">
+                    <h3>Bird's Eye View - Zone Occupancy</h3>
+                    <div class="bev-container">
+                        <canvas id="advanced-bev"></canvas>
+                        <div class="bev-info">
+                            <div class="occupancy-info">
+                                <span>Zone Occupancy: <span id="zone-occupancy">0</span></span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Historical Analytics Sidebar -->
+            <div class="historical-sidebar">
+                <!-- Timeline Chart -->
+                <div class="timeline-section">
+                    <h3>Detection Timeline</h3>
+                    <canvas id="timeline-chart"></canvas>
+                    <div class="timeline-controls">
+                        <button id="zoom-in" class="timeline-btn">🔍+</button>
+                        <button id="zoom-out" class="timeline-btn">🔍-</button>
+                        <button id="reset-zoom" class="timeline-btn">↺</button>
+                    </div>
+                </div>
+
+                <!-- Peak Analysis -->
+                <div class="peak-analysis">
+                    <h3>Peak Analysis</h3>
+                    <div class="peak-list" id="peak-list">
+                        <div class="peak-item">
+                            <div class="peak-time">14:30</div>
+                            <div class="peak-count">88</div>
+                            <div class="peak-duration">15 min</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Hourly Statistics -->
+                <div class="hourly-stats">
+                    <h3>Hourly Statistics</h3>
+                    <div class="hourly-chart">
+                        <canvas id="hourly-chart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Alert History -->
+                <div class="alert-history">
+                    <h3>Alert History</h3>
+                    <div class="alert-list" id="alert-list">
+                        <div class="alert-item">
+                            <div class="alert-time">14:25</div>
+                            <div class="alert-type">High Density</div>
+                            <div class="alert-severity high">Critical</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Advanced Controls Panel -->
+        <div class="controls-panel">
+            <div class="control-group">
+                <label>Detection Sensitivity:</label>
+                <input type="range" id="sensitivity" min="0.1" max="1.0" step="0.1" value="0.5">
+                <span id="sensitivity-value">0.5</span>
+            </div>
+            <div class="control-group">
+                <label>Crowd Threshold:</label>
+                <input type="range" id="crowd-threshold" min="1" max="100" step="1" value="50">
+                <span id="threshold-value">50</span>
+            </div>
+            <div class="control-group">
+                <label>Alert Level:</label>
+                <select id="alert-level">
+                    <option value="low">Low</option>
+                    <option value="medium" selected>Medium</option>
+                    <option value="high">High</option>
+                </select>
+            </div>
+            <button id="save-settings" class="save-btn">Save Settings</button>
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            // Get stream ID from URL
+            const urlParams = new URLSearchParams(window.location.search);
+            const streamId = urlParams.get('stream_id') || 'cam1';
+
+            // Initialize dashboard
+            document.getElementById('current-stream').textContent = `Stream: ${streamId}`;
+            document.title = `Advanced Analytics - ${streamId}`;
+
+            // WebSocket connection
+            let ws;
+            let isConnected = false;
+            let currentData = {};
+            let historicalData = [];
+            let timelineData = [];
+
+            // Canvas elements
+            const liveStreamImg = document.getElementById('live-stream');
+            const detectionOverlay = document.getElementById('detection-overlay');
+            const zoneOverlay = document.getElementById('zone-overlay');
+            const advancedHeatmap = document.getElementById('advanced-heatmap');
+            const advancedBev = document.getElementById('advanced-bev');
+            const timelineChart = document.getElementById('timeline-chart');
+            const hourlyChart = document.getElementById('hourly-chart');
+
+            // Canvas contexts
+            const detectionCtx = detectionOverlay.getContext('2d');
+            const zoneCtx = zoneOverlay.getContext('2d');
+            const heatmapCtx = advancedHeatmap.getContext('2d');
+            const bevCtx = advancedBev.getContext('2d');
+            const timelineCtx = timelineChart.getContext('2d');
+            const hourlyCtx = hourlyChart.getContext('2d');
+
+            // Initialize canvas sizes
+            function initializeCanvases() {
+                const videoContainer = document.querySelector('.video-container');
+                const containerRect = videoContainer.getBoundingClientRect();
+
+                detectionOverlay.width = containerRect.width;
+                detectionOverlay.height = containerRect.height;
+                zoneOverlay.width = containerRect.width;
+                zoneOverlay.height = containerRect.height;
+
+                advancedHeatmap.width = 400;
+                advancedHeatmap.height = 300;
+                advancedBev.width = 400;
+                advancedBev.height = 300;
+                timelineChart.width = 400;
+                timelineChart.height = 200;
+                hourlyChart.width = 400;
+                hourlyChart.height = 150;
+            }
+
+            // WebSocket connection
+            function connectWebSocket() {
+                const wsUrl = `ws://${window.location.host}/ws/analytics/${streamId}`;
+                console.log('Connecting to analytics WebSocket:', wsUrl);
+                ws = new WebSocket(wsUrl);
+
+                ws.onopen = function () {
+                    isConnected = true;
+                    document.getElementById('connection-status').textContent = 'Connected';
+                    document.getElementById('connection-status').className = 'status-indicator connected';
+                    console.log('Advanced Analytics WebSocket connected to:', streamId);
+                };
+
+                ws.onmessage = function (event) {
+                    try {
+                        const data = JSON.parse(event.data);
+                        console.log('Received analytics data:', {
+                            stream_id: data.stream_id,
+                            person_count: data.person_count,
+                            has_image: !!data.image,
+                            has_heatmap: !!data.heatmap_image,
+                            has_bev: !!data.bev_visualization,
+                            detections: data.detections ? data.detections.length : 0,
+                            zones: data.zones ? data.zones.length : 0
+                        });
+                        currentData = data;
+                        updateDashboard(data);
+                        addToTimeline(data);
+                    } catch (error) {
+                        console.error('Error parsing analytics data:', error);
+                    }
+                };
+
+                ws.onclose = function (event) {
+                    isConnected = false;
+                    document.getElementById('connection-status').textContent = 'Disconnected';
+                    document.getElementById('connection-status').className = 'status-indicator disconnected';
+                    console.log('Advanced Analytics WebSocket disconnected:', event.code, event.reason);
+
+                    // Attempt to reconnect after a delay
+                    setTimeout(() => {
+                        if (!isConnected) {
+                            console.log('Attempting to reconnect...');
+                            connectWebSocket();
+                        }
+                    }, 3000);
+                };
+
+                ws.onerror = function (error) {
+                    console.error('WebSocket error:', error);
+                    document.getElementById('connection-status').textContent = 'Connection Error';
+                    document.getElementById('connection-status').className = 'status-indicator error';
+                };
+            }
+
+            // Update dashboard with new data
+            function updateDashboard(data) {
+                // Update statistics
+                const personCount = data.person_count || 0;
+                const crowdDensity = data.crowd_density || 0;
+                const crowdCountInRoi = data.crowd_count_in_roi || 0;
+
+                document.getElementById('current-count-stat').textContent = personCount;
+                document.getElementById('current-count').textContent = personCount;
+                document.getElementById('zone-occupancy').textContent = crowdCountInRoi;
+
+                // Update crowd alert status
+                const crowdAlert = data.crowd_alert || false;
+                const alertElement = document.getElementById('crowd-alert');
+                if (alertElement) {
+                    alertElement.textContent = crowdAlert ? 'HIGH DENSITY' : 'NORMAL';
+                    alertElement.className = crowdAlert ? 'alert-banner high' : 'alert-banner normal';
+                }
+
+                // Update density display
+                const densityElement = document.getElementById('density-value');
+                if (densityElement) {
+                    densityElement.textContent = crowdDensity.toFixed(3);
+                }
+
+                // Update live stream
+                if (data.image) {
+                    liveStreamImg.src = `data:image/jpeg;base64,${data.image}`;
+                }
+
+                // Draw detection overlays
+                drawDetectionOverlay(data);
+                drawZoneOverlay(data);
+
+                // Update visualizations
+                drawAdvancedHeatmap(data);
+                drawAdvancedBev(data);
+            }
+
+            // Draw detection overlay with confidence scores
+            function drawDetectionOverlay(data) {
+                detectionCtx.clearRect(0, 0, detectionOverlay.width, detectionOverlay.height);
+
+                if (data.detections && data.detections.length > 0) {
+                    data.detections.forEach(detection => {
+                        const { x1, y1, x2, y2, confidence, track_id } = detection;
+
+                        // Scale coordinates to match overlay canvas
+                        const scaleX = detectionOverlay.width / liveStreamImg.naturalWidth;
+                        const scaleY = detectionOverlay.height / liveStreamImg.naturalHeight;
+
+                        const scaledX1 = x1 * scaleX;
+                        const scaledY1 = y1 * scaleY;
+                        const scaledX2 = x2 * scaleX;
+                        const scaledY2 = y2 * scaleY;
+
+                        // Color based on confidence
+                        const color = confidence > 0.7 ? '#00ff00' : confidence > 0.5 ? '#ffff00' : '#ff0000';
+
+                        // Draw bounding box
+                        detectionCtx.strokeStyle = color;
+                        detectionCtx.lineWidth = 2;
+                        detectionCtx.strokeRect(scaledX1, scaledY1, scaledX2 - scaledX1, scaledY2 - scaledY1);
+
+                        // Draw confidence score
+                        detectionCtx.fillStyle = color;
+                        detectionCtx.font = '12px Arial';
+                        detectionCtx.fillText(confidence.toFixed(2), scaledX1, scaledY1 - 5);
+
+                        // Draw track ID
+                        detectionCtx.fillText(`ID:${track_id}`, scaledX1, scaledY2 + 15);
+                    });
+                }
+            }
+
+            // Draw zone overlay
+            function drawZoneOverlay(data) {
+                zoneCtx.clearRect(0, 0, zoneOverlay.width, zoneOverlay.height);
+
+                if (data.zones && data.zones.length > 0) {
+                    data.zones.forEach((zone, index) => {
+                        // Scale coordinates to match overlay canvas
+                        const scaleX = zoneOverlay.width / liveStreamImg.naturalWidth;
+                        const scaleY = zoneOverlay.height / liveStreamImg.naturalHeight;
+
+                        // Color based on zone index
+                        const colors = ['#00ffff', '#ff00ff', '#00ff00', '#ffff00', '#ff8000'];
+                        const color = colors[index % colors.length];
+
+                        // Draw zone polygon
+                        zoneCtx.strokeStyle = color;
+                        zoneCtx.lineWidth = 3;
+                        zoneCtx.fillStyle = color + '20'; // Semi-transparent
+
+                        zoneCtx.beginPath();
+                        const firstPoint = zone.points[0];
+                        const x = firstPoint.x * scaleX;
+                        const y = firstPoint.y * scaleY;
+                        zoneCtx.moveTo(x, y);
+
+                        for (let i = 1; i < zone.points.length; i++) {
+                            const px = zone.points[i].x * scaleX;
+                            const py = zone.points[i].y * scaleY;
+                            zoneCtx.lineTo(px, py);
+                        }
+                        zoneCtx.closePath();
+                        zoneCtx.fill();
+                        zoneCtx.stroke();
+
+                        // Draw zone label
+                        zoneCtx.fillStyle = color;
+                        zoneCtx.font = 'bold 16px Arial';
+                        zoneCtx.fillText(zone.name, x, y - 10);
+                    });
+                }
+            }
+
+            // Draw advanced heatmap
+            function drawAdvancedHeatmap(data) {
+                heatmapCtx.clearRect(0, 0, advancedHeatmap.width, advancedHeatmap.height);
+
+                // If we have actual heatmap image data from analytics pipeline, use it
+                if (data.heatmap_image && data.heatmap_image.length > 100) {
+                    const heatmapImg = new Image();
+                    heatmapImg.onload = function () {
+                        heatmapCtx.drawImage(heatmapImg, 0, 0, advancedHeatmap.width, advancedHeatmap.height);
+                    };
+                    heatmapImg.src = `data:image/jpeg;base64,${data.heatmap_image}`;
+                } else {
+                    // Fallback: Create gradient heatmap based on person count
+                    const personCount = data.person_count || 0;
+                    const intensity = Math.min(personCount / 50, 1); // Normalize to 0-1
+
+                    const gradient = heatmapCtx.createRadialGradient(200, 150, 0, 200, 150, 200);
+                    gradient.addColorStop(0, `rgba(255, 0, 0, ${0.3 + intensity * 0.7})`);
+                    gradient.addColorStop(0.5, `rgba(255, 255, 0, ${0.2 + intensity * 0.4})`);
+                    gradient.addColorStop(1, `rgba(0, 255, 0, ${0.1 + intensity * 0.2})`);
+
+                    heatmapCtx.fillStyle = gradient;
+                    heatmapCtx.fillRect(0, 0, advancedHeatmap.width, advancedHeatmap.height);
+
+                    // Add grid
+                    heatmapCtx.strokeStyle = 'rgba(255, 255, 255, 0.2)';
+                    heatmapCtx.lineWidth = 1;
+                    for (let i = 0; i <= 10; i++) {
+                        const x = (advancedHeatmap.width / 10) * i;
+                        const y = (advancedHeatmap.height / 10) * i;
+                        heatmapCtx.beginPath();
+                        heatmapCtx.moveTo(x, 0);
+                        heatmapCtx.lineTo(x, advancedHeatmap.height);
+                        heatmapCtx.stroke();
+                        heatmapCtx.beginPath();
+                        heatmapCtx.moveTo(0, y);
+                        heatmapCtx.lineTo(advancedHeatmap.width, y);
+                        heatmapCtx.stroke();
+                    }
+
+                    // Add person count text
+                    heatmapCtx.fillStyle = '#ffffff';
+                    heatmapCtx.font = 'bold 16px Arial';
+                    heatmapCtx.textAlign = 'center';
+                    heatmapCtx.fillText(`Count: ${personCount}`, advancedHeatmap.width / 2, advancedHeatmap.height / 2);
+                }
+            }
+
+            // Draw advanced BEV
+            function drawAdvancedBev(data) {
+                bevCtx.clearRect(0, 0, advancedBev.width, advancedBev.height);
+
+                // If we have actual BEV visualization image from analytics pipeline, use it
+                if (data.bev_visualization && data.bev_visualization.length > 100) {
+                    const bevImg = new Image();
+                    bevImg.onload = function () {
+                        bevCtx.drawImage(bevImg, 0, 0, advancedBev.width, advancedBev.height);
+                    };
+                    bevImg.src = `data:image/jpeg;base64,${data.bev_visualization}`;
+                } else {
+                    // Fallback: Create basic BEV visualization
+                    // Background
+                    bevCtx.fillStyle = '#1a1a2e';
+                    bevCtx.fillRect(0, 0, advancedBev.width, advancedBev.height);
+
+                    // Grid
+                    bevCtx.strokeStyle = '#444';
+                    bevCtx.lineWidth = 1;
+                    for (let i = 0; i <= 20; i++) {
+                        const x = (advancedBev.width / 20) * i;
+                        const y = (advancedBev.height / 20) * i;
+                        bevCtx.beginPath();
+                        bevCtx.moveTo(x, 0);
+                        bevCtx.lineTo(x, advancedBev.height);
+                        bevCtx.stroke();
+                        bevCtx.beginPath();
+                        bevCtx.moveTo(0, y);
+                        bevCtx.lineTo(advancedBev.width, y);
+                        bevCtx.stroke();
+                    }
+
+                    // Draw detection points from BEV data
+                    if (data.bev_data && data.bev_data.points) {
+                        data.bev_data.points.forEach(point => {
+                            // Scale points to fit canvas
+                            const x = (point[0] / 500) * advancedBev.width;
+                            const y = (point[1] / 500) * advancedBev.height;
+
+                            bevCtx.fillStyle = '#00ff00';
+                            bevCtx.beginPath();
+                            bevCtx.arc(x, y, 5, 0, 2 * Math.PI);
+                            bevCtx.fill();
+
+                            // White border
+                            bevCtx.strokeStyle = '#ffffff';
+                            bevCtx.lineWidth = 2;
+                            bevCtx.stroke();
+                        });
+                    }
+
+                    // Draw ROI polygons if available
+                    if (data.bev_data && data.bev_data.roi_polygons) {
+                        data.bev_data.roi_polygons.forEach((polygon, index) => {
+                            if (polygon && polygon.length > 2) {
+                                const color = index === 0 ? '#00ffff' : index === 1 ? '#ff00ff' : '#00ff00';
+                                bevCtx.strokeStyle = color;
+                                bevCtx.lineWidth = 2;
+                                bevCtx.fillStyle = color + '20'; // Semi-transparent
+
+                                bevCtx.beginPath();
+                                const firstPoint = polygon[0];
+                                const x = (firstPoint[0] / 500) * advancedBev.width;
+                                const y = (firstPoint[1] / 500) * advancedBev.height;
+                                bevCtx.moveTo(x, y);
+
+                                for (let i = 1; i < polygon.length; i++) {
+                                    const px = (polygon[i][0] / 500) * advancedBev.width;
+                                    const py = (polygon[i][1] / 500) * advancedBev.height;
+                                    bevCtx.lineTo(px, py);
+                                }
+                                bevCtx.closePath();
+                                bevCtx.fill();
+                                bevCtx.stroke();
+                            }
+                        });
+                    }
+
+                    // Add title
+                    bevCtx.fillStyle = '#ffffff';
+                    bevCtx.font = 'bold 14px Arial';
+                    bevCtx.textAlign = 'center';
+                    bevCtx.fillText('Bird\'s Eye View', advancedBev.width / 2, 20);
+                }
+            }
+
+            // Add data to timeline
+            function addToTimeline(data) {
+                const timestamp = Date.now();
+                timelineData.push({
+                    timestamp: timestamp,
+                    count: data.person_count || 0,
+                    density: data.crowd_density || 0
+                });
+
+                // Keep only last 1000 points
+                if (timelineData.length > 1000) {
+                    timelineData = timelineData.slice(-1000);
+                }
+
+                // Update advanced statistics
+                updateAdvancedStatistics();
+                drawTimelineChart();
+            }
+
+            // Update advanced statistics based on historical data
+            function updateAdvancedStatistics() {
+                if (timelineData.length === 0) return;
+
+                const counts = timelineData.map(d => d.count);
+                const totalDetected = counts.reduce((sum, count) => sum + count, 0);
+                const averageCount = totalDetected / counts.length;
+                const maximumCount = Math.max(...counts);
+
+                // Update UI elements
+                const averageElement = document.getElementById('average-count');
+                const maximumElement = document.getElementById('maximum-count');
+                const totalElement = document.getElementById('total-detected');
+
+                if (averageElement) averageElement.textContent = averageCount.toFixed(1);
+                if (maximumElement) maximumElement.textContent = maximumCount;
+                if (totalElement) totalElement.textContent = totalDetected;
+            }
+
+            // Draw timeline chart
+            function drawTimelineChart() {
+                if (timelineData.length === 0) return;
+
+                timelineCtx.clearRect(0, 0, timelineChart.width, timelineChart.height);
+
+                // Background
+                timelineCtx.fillStyle = '#1a1a2e';
+                timelineCtx.fillRect(0, 0, timelineChart.width, timelineChart.height);
+
+                // Find min/max values
+                const counts = timelineData.map(d => d.count);
+                const maxCount = Math.max(...counts);
+                const minCount = Math.min(...counts);
+                const range = maxCount - minCount || 1;
+
+                // Draw line
+                timelineCtx.strokeStyle = '#4ecdc4';
+                timelineCtx.lineWidth = 2;
+                timelineCtx.beginPath();
+
+                timelineData.forEach((point, index) => {
+                    const x = (timelineChart.width / timelineData.length) * index;
+                    const y = timelineChart.height - ((point.count - minCount) / range) * timelineChart.height;
+
+                    if (index === 0) {
+                        timelineCtx.moveTo(x, y);
+                    } else {
+                        timelineCtx.lineTo(x, y);
+                    }
+                });
+
+                timelineCtx.stroke();
+
+                // Draw data points
+                timelineCtx.fillStyle = '#4ecdc4';
+                timelineData.forEach((point, index) => {
+                    const x = (timelineChart.width / timelineData.length) * index;
+                    const y = timelineChart.height - ((point.count - minCount) / range) * timelineChart.height;
+
+                    timelineCtx.beginPath();
+                    timelineCtx.arc(x, y, 2, 0, 2 * Math.PI);
+                    timelineCtx.fill();
+                });
+            }
+
+            // Event listeners
+            document.getElementById('sensitivity').addEventListener('input', function (e) {
+                document.getElementById('sensitivity-value').textContent = e.target.value;
+            });
+
+            document.getElementById('crowd-threshold').addEventListener('input', function (e) {
+                document.getElementById('threshold-value').textContent = e.target.value;
+            });
+
+            document.getElementById('export-data').addEventListener('click', function () {
+                exportData();
+            });
+
+            // Export data function
+            function exportData() {
+                const data = {
+                    stream_id: streamId,
+                    timestamp: new Date().toISOString(),
+                    current_data: currentData,
+                    timeline_data: timelineData,
+                    historical_data: historicalData
+                };
+
+                const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `analytics_${streamId}_${Date.now()}.json`;
+                a.click();
+                URL.revokeObjectURL(url);
+            }
+
+            // Initialize dashboard
+            initializeCanvases();
+            connectWebSocket();
+
+            // Handle window resize
+            window.addEventListener('resize', initializeCanvases);
+
+            // Send ping every 30 seconds to keep connection alive
+            setInterval(() => {
+                if (ws && ws.readyState === WebSocket.OPEN) {
+                    ws.send(JSON.stringify({ type: 'ping', timestamp: Date.now() }));
+                }
+            }, 30000);
+
+        })();
+    </script>
+</body>
+
+</html>

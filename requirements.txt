@@ -1,0 +1,14 @@
+torch
+torchvision
+ultralytics
+opencv-python
+scikit-learn
+scipy
+tqdm
+matplotlib
+filterpy
+lap
+gdown
+onnxruntime
+onnx
+psutil

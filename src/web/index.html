@@ -1,0 +1,1485 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Stream Dashboard</title>
+  <!-- Modern Font Import -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/css/style.css" />
+</head>
+
+<body class="with-sidebar">
+  <div class="top-bar">
+    <div class="top-bar-left">
+      <h2>Dashboard</h2>
+    </div>
+    <div class="top-bar-right">
+      <a href="/gallery" class="add-stream-btn" style="text-decoration: none; margin-right: 10px">📷 Events</a>
+      <a href="/homography-setup" class="add-stream-btn" style="text-decoration: none; margin-right: 10px">🗺️
+        Calibration</a>
+      <button class="add-stream-btn" onclick="openSettingsDialog()">
+        Add Stream
+      </button>
+      <div class="dropdown">
+        <button id="settingsBtn" onclick="toggleSettingsDropdown(event)">
+          Settings
+        </button>
+        <div id="settingsDropdown" class="dropdown-content">
+          <a href="#" onclick="showModelDropdown()">Change Model ▸</a>
+          <div id="modelDropdown" class="dropdown-submenu-content">
+            <a href="#" onclick="selectModel('yolov8n')">yolov8n</a>
+            <a href="#" onclick="selectModel('yolov8s')">yolov8s</a>
+            <a href="#" onclick="selectModel('yolov8m')">yolov8m</a>
+            <a href="#" onclick="selectModel('yolo11n')">yolov11n</a>
+            <a href="#" onclick="selectModel('yolov8n-face-lindevs')">yolov-face</a>
+            <a href="#" onclick="selectModel('yolov8n.engine')">yolov8-tensor-rt >> patch work</a>
+            <a href="#" onclick="selectModel('yolov8n.onnx')">yolov8s+onnx >> patch work</a>
+          </div>
+          <a href="#" onclick="showTrackerDropdown()">Change Tracker ▸</a>
+          <div id="trackerDropdown" class="dropdown-submenu-content">
+            <a href="#" onclick="selectTracker('botsort')">botsort</a>
+            <a href="#" onclick="selectTracker('bytetrack')">bytetrack</a>
+            <a href="#" onclick="selectTracker('boosttrack')">boosttrack >>patch work</a>
+            <a href="#" onclick="selectTracker('deepocsort')">deepocsort</a>
+            <a href="#" onclick="selectTracker('hybridsort')">hybridsort >> patch work</a>
+            <a href="#" onclick="selectTracker('ocsort')">ocsort >>patch work</a>
+            <a href="#" onclick="selectTracker('strongsort')">strongsort>>patch work</a>
+          </div>
+          <a href="#" onclick="openStreamSettingsDialog()">Stream Settings</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="main-content">
+    <div id="video-grid"></div>
+    <div id="notify"></div>
+  </div>
+
+  <!-- Sidebar for stream images -->
+  <div id="stream-sidebar">
+    <div class="sidebar-header">
+      <h3 id="sidebar-title">Recent Frames</h3>
+      <button id="toggleSidebar" class="icon-button">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M19 12H5M12 19l-7-7 7-7" />
+        </svg>
+      </button>
+    </div>
+    <div class="sidebar-content">
+      <div id="sidebar-mode" class="sidebar-mode">
+        <button id="mode-recent" class="mode-btn active" title="Show recent frames across all streams">
+          Recent
+        </button>
+        <button id="mode-stream" class="mode-btn" title="Browse by a specific stream">
+          By Stream
+        </button>
+      </div>
+      <div id="stream-selector" style="display: none">
+        <select id="stream-select" class="stream-select">
+          <option value="">Select a stream...</option>
+        </select>
+      </div>
+      <div id="image-grid" class="image-grid">
+        <!-- Images will be loaded here -->
+      </div>
+      <div id="loading-indicator" class="loading-indicator">
+        <div class="spinner"></div>
+        <span>Loading images...</span>
+      </div>
+      <div id="no-images" class="no-images">
+        No images available for this stream.
+      </div>
+      <div class="pagination">
+        <button id="prev-page" class="pagination-button" disabled>
+          Previous
+        </button>
+        <span id="page-info">Page 1</span>
+        <button id="next-page" class="pagination-button" disabled>
+          Next
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <template id="streamControlsTemplate">
+    <div class="stream-controls">
+      <button class="edit-roi-btn" title="Edit ROI">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2">
+          <polygon points="12 2 2 7 12 12 22 7 12 2" />
+          <polyline points="2 17 12 22 22 17" />
+          <polyline points="2 12 12 17 22 12" />
+        </svg>
+      </button>
+      <button class="record-btn" title="Start/Stop Recording">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2">
+          <circle cx="12" cy="12" r="10" />
+          <circle cx="12" cy="12" r="3" />
+        </svg>
+      </button>
+      <button class="full-view-btn" title="Full View">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2">
+          <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3" />
+        </svg>
+      </button>
+      <button class="resize-view-btn" title="Exit Full View" style="display: none">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2">
+          <path d="M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3m0 18v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3" />
+        </svg>
+      </button>
+      <button class="analytics-btn advanced-analytics-btn" title="Advanced Analytics"
+        onclick="openAdvancedAnalytics(event)">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2">
+          <path d="M21.21 15.89A10 10 0 1 1 8.11 2.79M22 12A10 10 0 0 0 12 2v10z" />
+        </svg>
+      </button>
+    </div>
+  </template>
+
+  <div id="settingsDialog" class="dialog-overlay">
+    <div class="dialog-content">
+      <h3>Add/Edit Stream</h3>
+      <input type="text" id="streamName" placeholder="Stream name (e.g., cam1)" />
+      <input type="text" id="streamValue" placeholder="RTSP URL, video path, or file:///path/to/video.mp4" />
+      <div style="margin: 8px 0; display: flex; align-items: center; gap: 8px;">
+        <label for="streamType" style="font-weight: 500;">Stream Type:</label>
+        <select id="streamType">
+          <option value="rtsp">RTSP Stream</option>
+          <option value="video">Video File</option>
+          <option value="http">HTTP Stream</option>
+        </select>
+      </div>
+      <button id="sendAndRestartBtn" onclick="sendAndRestart()">
+        Save and Restart
+      </button>
+      <button onclick="closeSettingsDialog()">Close</button>
+    </div>
+  </div>
+
+  <div id="roiModal" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 id="roiStreamNameTitle">
+          Edit ROIs for <span id="roiStreamName"></span>
+        </h3>
+        <button class="close-modal-btn" title="Close" onclick="closeRoiModal()">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </div>
+      <p class="modal-description">
+        Click to add points. Double-click or press Finish to close a polygon.
+      </p>
+      <div class="canvas-container">
+        <img id="roiFrameImg" alt="Frame" />
+        <canvas id="roiDrawCanvas" width="1280" height="720"></canvas>
+        <div id="noFramePlaceholder">No Frame Available</div>
+      </div>
+      <div class="modal-actions">
+        <button title="Finish Polygon" onclick="finishPolygon()">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="green" stroke-width="2">
+            <polyline points="20 6 9 17 4 12" />
+          </svg>
+        </button>
+        <button title="Clear All" onclick="clearRois()">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="red" stroke-width="2">
+            <polyline points="3 6 5 6 21 6" />
+            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+          </svg>
+        </button>
+        <button title="Save ROIs" onclick="saveRois()">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="green" stroke-width="2">
+            <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" />
+            <polyline points="17 21 17 13 7 13 7 21" />
+            <polyline points="7 3 7 8 15 8" />
+          </svg>
+        </button>
+        <button title="Cancel" onclick="closeRoiModal()">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="red" stroke-width="2">
+            <circle cx="12" cy="12" r="10" />
+            <line x1="15" y1="9" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Disable console output in production
+    (function () {
+      var methods = ["log", "warn", "error", "info", "debug"];
+      for (var i = 0; i < methods.length; i++) {
+        try { console[methods[i]] = function () { }; } catch (e) { }
+      }
+    })();
+  </script>
+  <script>
+    // --- Global State ---
+    let currentStreamId = "";
+    let currentPage = 1;
+    const imagesPerPage = 12;
+    let sidebarMode = "recent"; // 'recent' | 'stream'
+    let mergedRecent = []; // cached merged recent images
+    let recentTimer = null;
+    const recentRefreshMs = 10000; // 10s
+
+    // --- Recent Frames (All Streams) ---
+    async function loadRecentImages(page = 1) {
+      const imageGrid = document.getElementById("image-grid");
+      const loadingIndicator = document.getElementById("loading-indicator");
+      const noImages = document.getElementById("no-images");
+      const prevButton = document.getElementById("prev-page");
+      const nextButton = document.getElementById("next-page");
+      const pageInfo = document.getElementById("page-info");
+
+      imageGrid.innerHTML = "";
+      loadingIndicator.style.display = "flex";
+      noImages.style.display = "none";
+
+      try {
+        // 1) Get available streams (no-cache)
+        const streamsRes = await fetch("/api/gallery/streams", {
+          cache: "no-store",
+        });
+        const streamsData = await streamsRes.json();
+        const streams = (streamsData.streams || []).map((s) => s.stream_id);
+
+        // 2) Fetch a small page from each stream in parallel
+        const perStreamLimit = 10; // grab top N per stream
+        const fetches = streams.map((id) =>
+          fetch(`/api/gallery/images/${id}?page=1&limit=${perStreamLimit}`, {
+            cache: "no-store",
+          })
+            .then((r) => r.json())
+            .then((d) => ({ id, data: d }))
+            .catch(() => ({ id, data: { images: [] } }))
+        );
+        const results = await Promise.all(fetches);
+
+        // 3) Merge and annotate with stream id and sortable time
+        mergedRecent = [];
+        for (const { id, data } of results) {
+          if (data && Array.isArray(data.images)) {
+            for (const img of data.images) {
+              const sortKey = parseTimestamp(img.filename) || 0;
+              mergedRecent.push({ ...img, stream_id: id, _sort: sortKey });
+            }
+          }
+        }
+
+        // 4) Sort by time desc
+        mergedRecent.sort((a, b) => b._sort - a._sort);
+
+        // 5) Paginate mergedRecent
+        currentPage = page;
+        const total = mergedRecent.length;
+        const totalPages = Math.max(1, Math.ceil(total / imagesPerPage));
+        const start = (currentPage - 1) * imagesPerPage;
+        const pageItems = mergedRecent.slice(start, start + imagesPerPage);
+
+        // 6) Render
+        if (pageItems.length === 0) {
+          noImages.style.display = "block";
+        } else {
+          for (const image of pageItems) {
+            const card = document.createElement("div");
+            card.className = "image-item";
+            card.title = `Stream: ${image.stream_id}\nTrack ID: ${image.track_id}\nROI: ${image.roi}\n${image.timestamp}`;
+
+            const img = document.createElement("img");
+            // Add cache-busting query to ensure browser fetches latest
+            const cb = Math.floor(Date.now() / recentRefreshMs);
+            img.src = `${image.path}?cb=${cb}`;
+            img.loading = "lazy";
+            img.onclick = () => openImageModal(image);
+
+            const badge = document.createElement("div");
+            badge.className = "image-badge";
+            badge.textContent = image.stream_id;
+
+            const meta = document.createElement("div");
+            meta.className = "image-meta";
+            meta.innerHTML = `<span>${formatPrettyTime(
+              image.filename
+            )}</span><span>#${image.track_id}</span>`;
+
+            card.appendChild(img);
+            card.appendChild(badge);
+            card.appendChild(meta);
+            imageGrid.appendChild(card);
+          }
+        }
+
+        // 7) Pagination controls
+        pageInfo.textContent = `Page ${currentPage} of ${totalPages}`;
+        prevButton.disabled = currentPage <= 1;
+        nextButton.disabled = currentPage >= totalPages;
+      } catch (err) {
+        console.error("Error loading recent images:", err);
+        showNotification("Failed to load recent images", "error");
+        document.getElementById("no-images").style.display = "block";
+      } finally {
+        loadingIndicator.style.display = "none";
+      }
+    }
+
+    function parseTimestamp(filename) {
+      // Expected: YYYYMMDD-HHMMSS-trackid-roi.jpg or with optional duration
+      try {
+        const base = filename.replace(".jpg", "");
+        const parts = base.split("-");
+        if (parts.length >= 2) {
+          const date = parts[0]; // YYYYMMDD
+          const time = parts[1]; // HHMMSS
+          const ts = `${date}T${time}`; // Not ISO, so parse manually
+          const year = parseInt(date.slice(0, 4));
+          const month = parseInt(date.slice(4, 6)) - 1;
+          const day = parseInt(date.slice(6, 8));
+          const hour = parseInt(time.slice(0, 2));
+          const min = parseInt(time.slice(2, 4));
+          const sec = parseInt(time.slice(4, 6));
+          return new Date(year, month, day, hour, min, sec).getTime();
+        }
+      } catch (_) { }
+      return 0;
+    }
+
+    function formatPrettyTime(filename) {
+      const ms = parseTimestamp(filename);
+      if (!ms) return "Unknown";
+      const d = new Date(ms);
+      const pad = (n) => String(n).padStart(2, "0");
+      return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(
+        d.getSeconds()
+      )}`;
+    }
+
+    // --- Sidebar Functions ---
+    async function loadStreams() {
+      try {
+        const response = await fetch("/api/gallery/streams");
+        const data = await response.json();
+        const select = document.getElementById("stream-select");
+
+        // Clear existing options except the first one
+        while (select.options.length > 1) {
+          select.remove(1);
+        }
+
+        data.streams.forEach((stream) => {
+          const option = document.createElement("option");
+          option.value = stream.id;
+          option.textContent = `${stream.name} (${stream.count})`;
+          select.appendChild(option);
+        });
+      } catch (error) {
+        console.error("Error loading streams:", error);
+        showNotification("Failed to load streams", "error");
+      }
+    }
+
+    async function loadImages(streamId, page = 1) {
+      if (!streamId) return;
+
+      const imageGrid = document.getElementById("image-grid");
+      const loadingIndicator = document.getElementById("loading-indicator");
+      const noImages = document.getElementById("no-images");
+      const prevButton = document.getElementById("prev-page");
+      const nextButton = document.getElementById("next-page");
+      const pageInfo = document.getElementById("page-info");
+
+      // Show loading state
+      imageGrid.innerHTML = "";
+      loadingIndicator.style.display = "flex";
+      noImages.style.display = "none";
+
+      try {
+        const response = await fetch(
+          `/api/gallery/images/${streamId}?page=${page}&limit=${imagesPerPage}`
+        );
+        const data = await response.json();
+
+        // Update pagination
+        currentPage = page;
+        pageInfo.textContent = `Page ${currentPage} of ${data.total_pages || 1
+          }`;
+        prevButton.disabled = currentPage <= 1;
+        nextButton.disabled = currentPage >= (data.total_pages || 1);
+
+        if (data.images && data.images.length > 0) {
+          data.images.forEach((image) => {
+            const imgElement = document.createElement("div");
+            imgElement.className = "image-item";
+            imgElement.title = `Track ID: ${image.track_id}\nROI: ${image.roi}\n${image.timestamp}`;
+
+            const img = document.createElement("img");
+            img.src = image.path;
+            img.loading = "lazy";
+            img.onclick = () => openImageModal(image);
+
+            // Badge and meta for consistency
+            const badge = document.createElement("div");
+            badge.className = "image-badge";
+            badge.textContent = streamId;
+
+            const meta = document.createElement("div");
+            meta.className = "image-meta";
+            meta.innerHTML = `<span>${formatPrettyTime(
+              image.filename
+            )}</span><span>#${image.track_id}</span>`;
+
+            imgElement.appendChild(img);
+            imgElement.appendChild(badge);
+            imgElement.appendChild(meta);
+            imageGrid.appendChild(imgElement);
+          });
+          noImages.style.display = "none";
+        } else {
+          noImages.style.display = "block";
+        }
+      } catch (error) {
+        console.error("Error loading images:", error);
+        showNotification("Failed to load images", "error");
+        noImages.style.display = "block";
+      } finally {
+        loadingIndicator.style.display = "none";
+      }
+    }
+
+    function openImageModal(image) {
+      // You can implement a modal for viewing larger images
+      // For now, just open in new tab
+      window.open(image.path, "_blank");
+    }
+
+    // Initialize sidebar
+    document.addEventListener("DOMContentLoaded", () => {
+      // Toggle sidebar
+      const toggleButton = document.getElementById("toggleSidebar");
+      const sidebar = document.getElementById("stream-sidebar");
+
+      toggleButton.addEventListener("click", () => {
+        sidebar.classList.toggle("collapsed");
+        document.body.classList.toggle("sidebar-collapsed");
+      });
+
+      // Mode toggle
+      const modeRecent = document.getElementById("mode-recent");
+      const modeStream = document.getElementById("mode-stream");
+      const streamSelectorWrap = document.getElementById("stream-selector");
+      const sidebarTitle = document.getElementById("sidebar-title");
+
+      function setMode(mode) {
+        sidebarMode = mode;
+        modeRecent.classList.toggle("active", mode === "recent");
+        modeStream.classList.toggle("active", mode === "stream");
+        streamSelectorWrap.style.display = mode === "stream" ? "" : "none";
+        sidebarTitle.textContent =
+          mode === "recent" ? "Recent Frames" : "Stream Images";
+        currentPage = 1;
+        // manage auto-refresh timer
+        if (recentTimer) {
+          clearInterval(recentTimer);
+          recentTimer = null;
+        }
+        if (mode === "recent") {
+          loadRecentImages(1);
+          recentTimer = setInterval(
+            () => loadRecentImages(currentPage),
+            recentRefreshMs
+          );
+        } else if (currentStreamId) {
+          loadImages(currentStreamId, 1);
+        } else {
+          document.getElementById("image-grid").innerHTML = "";
+          document.getElementById("no-images").style.display = "block";
+        }
+      }
+
+      modeRecent.addEventListener("click", () => setMode("recent"));
+      modeStream.addEventListener("click", () => setMode("stream"));
+
+      // Stream selection
+      const streamSelect = document.getElementById("stream-select");
+      streamSelect.addEventListener("change", (e) => {
+        currentStreamId = e.target.value;
+        if (sidebarMode === "stream" && currentStreamId) {
+          currentPage = 1;
+          loadImages(currentStreamId, currentPage);
+        } else {
+          document.getElementById("image-grid").innerHTML = "";
+          document.getElementById("no-images").style.display = "block";
+        }
+      });
+
+      // Pagination
+      document.getElementById("prev-page").addEventListener("click", () => {
+        if (currentPage > 1) {
+          if (sidebarMode === "recent") loadRecentImages(currentPage - 1);
+          else loadImages(currentStreamId, currentPage - 1);
+        }
+      });
+
+      document.getElementById("next-page").addEventListener("click", () => {
+        if (sidebarMode === "recent") loadRecentImages(currentPage + 1);
+        else loadImages(currentStreamId, currentPage + 1);
+      });
+
+      // Clean up on unload
+      window.addEventListener("beforeunload", () => {
+        if (recentTimer) clearInterval(recentTimer);
+      });
+
+      // Load streams on page load and default to Recent mode
+      loadStreams().then(() => {
+        setMode("recent");
+      });
+    });
+
+    // --- ROI State ---
+    let currentRois = {}; // { stream_id: { "A": [[x,y],...], "B": [...] } }
+    let roiDrawCanvas, roiCtx;
+    let currentRoiStreamId = null;
+    let drawingPolygon = [];
+    let editingRois = [];
+
+    // --- Recording State ---
+    let recordingState = {}; // { stream_id: { isRecording: boolean, startTime: number, recordId: string } }
+
+    // --- Initialization ---
+    document.addEventListener("DOMContentLoaded", () => {
+      roiDrawCanvas = document.getElementById("roiDrawCanvas");
+      roiCtx = roiDrawCanvas.getContext("2d");
+      roiDrawCanvas.addEventListener("mousedown", handleRoiMouseDown);
+      roiDrawCanvas.addEventListener("dblclick", finishPolygon);
+
+      // Global listener to close dropdowns when clicking outside
+      window.addEventListener("click", (e) => {
+        if (!e.target.closest(".dropdown")) {
+          hideAllDropdowns();
+        }
+      });
+
+      initStreams();
+    });
+
+    async function initStreams() {
+      try {
+        // Load ROIs first
+        const roiRes = await fetch(window.location.origin + "/load_rois");
+        currentRois = roiRes.ok ? await roiRes.json() : {};
+
+        // Load saved streams from settings
+        let streamIds = [];
+        try {
+          const settingsRes = await fetch(
+            window.location.origin + "/get_settings"
+          );
+          if (settingsRes.ok) {
+            const settings = await settingsRes.json();
+            if (settings && settings.streams) {
+              streamIds = Object.keys(settings.streams);
+            }
+          }
+        } catch (e) {
+          console.warn("Could not load saved streams:", e);
+        }
+
+        // If no saved streams, try to get active streams
+        if (streamIds.length === 0) {
+          const streamsRes = await fetch(window.location.origin + "/streams");
+          streamIds = streamsRes.ok ? await streamsRes.json() : [];
+        }
+
+        const grid = document.getElementById("video-grid");
+        grid.innerHTML = ""; // Clear existing grid
+
+        streamIds.forEach((id) => {
+          // Skip empty or invalid stream IDs
+          if (!id || typeof id !== "string") return;
+
+          const wrapper = document.createElement("div");
+          wrapper.className = "grid-wrapper";
+          wrapper.id = `wrapper-${id}`;
+
+          const label = document.createElement("span");
+          label.className = "stream-label";
+          label.textContent = id;
+
+          const img = document.createElement("img");
+          img.id = id;
+          img.alt = `Stream ${id}`;
+          img.loading = "lazy";
+
+          const roiCanvas = document.createElement("canvas");
+          roiCanvas.className = "roi-canvas";
+
+          const infoOverlay = document.createElement("div");
+          infoOverlay.className = "stream-info-overlay";
+          infoOverlay.id = `info-overlay-${id}`;
+          // Position it at the top right corner
+          Object.assign(infoOverlay.style, {
+            position: 'absolute',
+            top: '10px',
+            right: '10px',
+            backgroundColor: 'rgba(0, 0, 0, 0.6)',
+            color: 'white',
+            padding: '4px 8px',
+            borderRadius: '4px',
+            zIndex: '10',
+            fontSize: '12px',
+            display: 'none'
+          });
+
+          // Append all elements to the wrapper
+          wrapper.append(label, img, roiCanvas, infoOverlay);
+          grid.appendChild(wrapper);
+          addStreamControls(wrapper, id);
+        });
+
+        if (streamIds.length > 0) {
+          startWebSocket(streamIds);
+        } else {
+          showNotification(
+            "No active streams. Add a stream using the 'Add Stream' button.",
+            "info"
+          );
+        }
+      } catch (err) {
+        console.error("[Init Error]", err);
+        showNotification(
+          "Failed to initialize streams: " + (err.message || "Unknown error"),
+          "error"
+        );
+      }
+    }
+
+    // --- Dropdown and Settings Logic ---
+    function hideAllDropdowns() {
+      document
+        .querySelectorAll(".dropdown-content, .dropdown-submenu-content")
+        .forEach((d) => (d.style.display = "none"));
+    }
+
+    function toggleSettingsDropdown(e) {
+      e.stopPropagation();
+      const dd = document.getElementById("settingsDropdown");
+      const isVisible = dd.style.display === "block";
+      hideAllDropdowns();
+      if (!isVisible) {
+        dd.style.display = "block";
+      }
+    }
+
+    function showModelDropdown() {
+      hideAllDropdowns(); // Hide others, then show this
+      document.getElementById("settingsDropdown").style.display = "block"; // Keep parent visible
+      document.getElementById("modelDropdown").style.display = "block";
+    }
+
+    function showTrackerDropdown() {
+      hideAllDropdowns(); // Hide others, then show this
+      document.getElementById("settingsDropdown").style.display = "block"; // Keep parent visible
+      document.getElementById("trackerDropdown").style.display = "block";
+    }
+
+    async function selectSetting(type, value) {
+      try {
+        const res = await fetch(`${window.location.origin}/set_${type}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ [type]: value }),
+        });
+        if (res.ok) {
+          showNotification(
+            `${type.charAt(0).toUpperCase() + type.slice(1)
+            } set to ${value}.`,
+            "success"
+          );
+        } else {
+          const errorData = await res
+            .json()
+            .catch(() => ({ message: res.statusText }));
+          throw new Error(
+            `Failed to set setting: ${errorData.message || "Unknown error"}`
+          );
+        }
+      } catch (err) {
+        showNotification(err.message, "error");
+      }
+      hideAllDropdowns();
+    }
+    function selectModel(model) {
+      selectSetting("model", model);
+    }
+    function selectTracker(tracker) {
+      selectSetting("tracker", tracker);
+    }
+
+    // --- Stream Dialog Logic ---
+    function openSettingsDialog() {
+      document.getElementById("settingsDialog").style.display = "flex";
+      document.getElementById("streamName").value = "";
+      document.getElementById("streamValue").value = "";
+    }
+    function closeSettingsDialog() {
+      document.getElementById("settingsDialog").style.display = "none";
+    }
+
+    function openStreamSettingsDialog() {
+      openSettingsDialog();
+      hideAllDropdowns();
+    }
+    async function sendAndRestart() {
+      const nameInput = document.getElementById("streamName");
+      const valueInput = document.getElementById("streamValue");
+      const streamTypeSelect = document.getElementById("streamType");
+      const name = nameInput ? nameInput.value.trim() : "";
+      const value = valueInput ? valueInput.value.trim() : "";
+      const streamType = streamTypeSelect ? streamTypeSelect.value : "rtsp";
+      const dialog = document.getElementById("settingsDialog");
+      const overlay = document.querySelector(".dialog-overlay");
+      let controller = null;
+      let timeoutId = null;
+
+
+      if (!name || !value) {
+        showNotification(
+          "Please enter both a name and a value for the stream.",
+          "error"
+        );
+        return;
+      }
+
+      const btn = document.getElementById("sendAndRestartBtn");
+      const originalText = btn ? btn.textContent : "Save & Restart"; // Fallback for btn
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = "Saving...";
+      }
+
+      // Disable all form inputs during save
+      const inputs = dialog
+        ? Array.from(dialog.querySelectorAll("input, button"))
+        : [];
+      inputs.forEach((input) => {
+        if (input) input.disabled = true; // Check if input exists
+      });
+
+      try {
+        // Create a new AbortController for this request
+        controller = new AbortController();
+
+        // Set a timeout to abort the request if it takes too long
+        timeoutId = setTimeout(() => {
+          if (controller) {
+            controller.abort();
+          }
+        }, 30000); // 30 second timeout
+
+        const payload = { name, value, stream_type: streamType };
+
+        // First save the settings
+        const saveResponse = await fetch(
+          window.location.origin + "/save_settings",
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload),
+            signal: controller.signal,
+          }
+        );
+
+        // Clear the timeout since we got a response
+        if (timeoutId) {
+          clearTimeout(timeoutId);
+          timeoutId = null;
+        }
+
+
+        if (!saveResponse.ok) {
+          const errorData = await saveResponse.json().catch(() => ({}));
+          throw new Error(
+            errorData.error ||
+            `Failed to save stream settings (${saveResponse.status})`
+          );
+        }
+
+        // Then restart the pipeline with progress feedback
+        if (btn) {
+          btn.textContent = "Restarting pipeline...";
+        }
+
+        // Create a new AbortController for the restart request
+        const restartController = new AbortController();
+        const restartTimeoutId = setTimeout(() => {
+          restartController.abort();
+        }, 60000); // 30 second timeout for restart
+
+        try {
+          // Assuming fetchWithRetry is defined elsewhere or will be provided.
+          // For now, let's use a standard fetch for debugging simplicity if fetchWithRetry is not available.
+          // If fetchWithRetry is a custom function, ensure it's correctly implemented.
+          const restartResponse = await fetch(
+            window.location.origin + "/restart_pipeline",
+            {
+              method: "POST",
+              signal: restartController.signal,
+            }
+          );
+
+          if (restartTimeoutId) clearTimeout(restartTimeoutId);
+
+          if (!restartResponse.ok) {
+            const errorData = await restartResponse.json().catch(() => ({}));
+            throw new Error(
+              errorData.error ||
+              `Failed to restart pipeline (${restartResponse.status})`
+            );
+          }
+
+          showNotification(
+            "Stream added successfully. Page will reload...",
+            "success"
+          );
+
+          // Close the dialog after a short delay
+          if (dialog && overlay) {
+            dialog.style.display = "none";
+            overlay.style.display = "none";
+          }
+
+          // Wait a bit before reloading to show the success message
+          setTimeout(() => {
+            window.location.reload();
+          }, 6000);
+        } catch (restartError) {
+          if (restartTimeoutId) clearTimeout(restartTimeoutId);
+          throw restartError; // Re-throw to be caught by the outer catch
+        }
+      } catch (err) {
+        console.error("Caught error in sendAndRestart:", err);
+        let errorMessage = "Failed to save stream";
+
+        if (err.name === "AbortError") {
+          errorMessage =
+            "Request timed out. The server is taking too long to respond.";
+        } else if (err.message) {
+          errorMessage = err.message;
+        }
+
+        showNotification("Error: " + errorMessage, "error");
+      } finally {
+        // Clean up timeouts
+        if (timeoutId) {
+          clearTimeout(timeoutId);
+          timeoutId = null;
+        }
+
+        // Re-enable the button and inputs
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = originalText;
+        }
+
+        inputs.forEach((input) => {
+          if (input) input.disabled = false; // Check if input exists
+        });
+      }
+    }
+
+    // Helper function to retry failed requests
+    async function fetchWithRetry(
+      url,
+      options = {},
+      maxRetries = 3,
+      initialDelay = 1000
+    ) {
+      let lastError;
+
+      for (let attempt = 0; attempt <= maxRetries; attempt++) {
+        try {
+          const response = await fetch(url, options);
+          if (response.ok) {
+            return response;
+          }
+
+          // Don't retry on client errors (4xx) except 408, 429, and 5xx errors
+          if (
+            response.status >= 400 &&
+            response.status < 500 &&
+            response.status !== 408 &&
+            response.status !== 429
+          ) {
+            const error = new Error(`HTTP error! status: ${response.status}`);
+            error.status = response.status;
+            throw error;
+          }
+
+          throw new Error(`HTTP error! status: ${response.status}`);
+        } catch (error) {
+          lastError = error;
+
+          // Don't retry on AbortError or if we've reached max retries
+          if (error.name === "AbortError" || attempt === maxRetries) {
+            break;
+          }
+
+          // Calculate delay with exponential backoff and jitter
+          const baseDelay = initialDelay * Math.pow(2, attempt);
+          const jitter = Math.random() * 1000; // Add up to 1s of jitter
+          const delay = Math.min(baseDelay + jitter, 30000); // Cap at 30s
+
+          await new Promise((resolve) => setTimeout(resolve, delay));
+        }
+      }
+
+      // If we get here, all retries failed
+      throw lastError || new Error("Unknown error occurred during fetch");
+    }
+
+    // --- ROI Modal and Drawing Logic ---
+    async function openRoiModal(streamId) {
+      currentRoiStreamId = streamId;
+      document.getElementById("roiStreamName").textContent = streamId;
+
+      const namedPolygons = currentRois[streamId] || {};
+      // Create editingRois as [{name: 'A', points: [...]}, ...]
+      editingRois = Object.entries(namedPolygons).map(([name, points]) => ({ name, points: JSON.parse(JSON.stringify(points)) }));
+      drawingPolygon = [];
+
+      const liveImg = document.getElementById(streamId);
+      const roiFrameImg = document.getElementById("roiFrameImg");
+      const placeholder = document.getElementById("noFramePlaceholder");
+      if (liveImg && liveImg.src && liveImg.src.startsWith("data:image")) {
+        roiFrameImg.src = liveImg.src;
+        roiFrameImg.style.display = "block";
+        placeholder.style.display = "none";
+
+        roiDrawCanvas.width = roiFrameImg.naturalWidth;
+        roiDrawCanvas.height = roiFrameImg.naturalHeight;
+      } else {
+        roiFrameImg.style.display = "none";
+        placeholder.style.display = "flex";
+        roiDrawCanvas.width = 1280;
+        roiDrawCanvas.height = 720;
+      }
+
+      document.getElementById("roiModal").style.display = "flex";
+      drawRoiCanvas();
+    }
+
+    function closeRoiModal() {
+      document.getElementById("roiModal").style.display = "none";
+    }
+
+    function finishPolygon() {
+      if (drawingPolygon.length > 2) {
+        // Assign a name (A, B, C, ...) based on current index
+        const roiName = String.fromCharCode(65 + editingRois.length);
+        editingRois.push({ name: roiName, points: [...drawingPolygon] });
+        drawingPolygon = [];
+        drawRoiCanvas();
+      } else if (drawingPolygon.length > 0) {
+        drawingPolygon = [];
+        drawRoiCanvas();
+        showNotification(
+          "Polygon needs at least 3 points. Clearing current drawing.",
+          "error"
+        );
+      }
+    }
+
+    function clearRois() {
+      editingRois = [];
+      drawingPolygon = [];
+      drawRoiCanvas();
+      showNotification("All ROIs cleared for editing.", "info");
+    }
+
+    function handleRoiMouseDown(e) {
+      if (
+        document.getElementById("noFramePlaceholder").style.display === "flex"
+      ) {
+        showNotification(
+          "Cannot draw ROI: No frame available for this stream.",
+          "error"
+        );
+        return;
+      }
+
+      const rect = roiDrawCanvas.getBoundingClientRect();
+      const x = Math.round(
+        (e.clientX - rect.left) * (roiDrawCanvas.width / rect.width)
+      );
+      const y = Math.round(
+        (e.clientY - rect.top) * (roiDrawCanvas.height / rect.height)
+      );
+      drawingPolygon.push([x, y]);
+      drawRoiCanvas();
+    }
+
+    async function saveRois() {
+      try {
+        if (!currentRoiStreamId) {
+          console.error("No currentRoiStreamId set.");
+          return;
+        }
+
+        // Get the named ROIs from the canvas
+        const namedRois = {};
+
+        // Normalize points to [0, 1] before saving
+        const canvasW = roiDrawCanvas.width;
+        const canvasH = roiDrawCanvas.height;
+        editingRois.forEach((roi) => {
+          if (roi.points.length > 0) {
+            namedRois[roi.name] = roi.points.map(([x, y]) => [x / canvasW, y / canvasH]);
+          }
+        });
+
+        // Update currentRois with the new ROIs for the current stream
+        if (Object.keys(namedRois).length === 0) {
+          // If no ROIs, ensure we have an entry for this stream with empty ROIs
+          currentRois[currentRoiStreamId] = {};
+        } else {
+          // Otherwise, update with the named ROIs
+          currentRois[currentRoiStreamId] = namedRois;
+        }
+
+        const payload = { [currentRoiStreamId]: namedRois };
+
+        const res = await fetch(window.location.origin + "/save_rois", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+
+        if (!res.ok) {
+          const errorText = await res.text();
+          console.error("Server error response:", errorText);
+          throw new Error(`Failed to save ROIs on server: ${errorText}`);
+        }
+
+        const responseData = await res.json();
+
+        showNotification("ROIs saved successfully!", "success");
+        closeRoiModal();
+        drawAllRoiOverlays();
+      } catch (err) {
+        console.error("Error during fetch:", err);
+        showNotification(err.message, "error");
+      }
+    }
+
+    function drawRoiCanvas() {
+      roiCtx.clearRect(0, 0, roiDrawCanvas.width, roiDrawCanvas.height);
+
+      roiCtx.strokeStyle = "#0f0";
+      roiCtx.lineWidth = 2;
+      roiCtx.fillStyle = "#0f0";
+      roiCtx.font = "bold 16px Arial";
+
+      editingRois.forEach((poly, i) => {
+        const roiName = poly.name || String.fromCharCode(65 + i);
+
+        roiCtx.beginPath();
+        poly.points.forEach((pt, idx) => {
+          idx === 0
+            ? roiCtx.moveTo(pt[0], pt[1])
+            : roiCtx.lineTo(pt[0], pt[1]);
+        });
+        roiCtx.closePath();
+        roiCtx.stroke();
+
+        if (poly.points.length > 0) {
+          const firstPointX = poly.points[0][0];
+          const firstPointY = poly.points[0][1];
+          roiCtx.fillText(roiName, firstPointX + 5, firstPointY - 5);
+        }
+      });
+
+      if (drawingPolygon.length > 0) {
+        roiCtx.strokeStyle = "#ff0";
+        roiCtx.lineWidth = 2;
+        roiCtx.beginPath();
+        drawingPolygon.forEach((pt, i) => {
+          i === 0 ? roiCtx.moveTo(pt[0], pt[1]) : roiCtx.lineTo(pt[0], pt[1]);
+        });
+        roiCtx.stroke();
+        drawingPolygon.forEach((pt) => {
+          roiCtx.beginPath();
+          roiCtx.arc(pt[0], pt[1], 4, 0, 2 * Math.PI);
+          roiCtx.fillStyle = "#ff0";
+          roiCtx.fill();
+        });
+      }
+    }
+
+    function addStreamControls(wrapper, streamId) {
+      const tpl = document.getElementById("streamControlsTemplate");
+      const controls = tpl.content.cloneNode(true).firstElementChild;
+
+      controls.querySelector(".edit-roi-btn").onclick = (e) => {
+        e.stopPropagation();
+        window.open(`/homography-setup?stream_id=${streamId}`, '_blank');
+      };
+      const fullBtn = controls.querySelector(".full-view-btn");
+      const resizeBtn = controls.querySelector(".resize-view-btn");
+
+      const imgElement = wrapper.querySelector("img");
+      const roiCanvas = wrapper.querySelector(".roi-canvas");
+      const infoOverlay = wrapper.querySelector(".stream-info-overlay"); // Get the info overlay
+
+      fullBtn.onclick = (e) => {
+        e.stopPropagation();
+        wrapper.classList.add("stream-maximized");
+        fullBtn.style.display = "none";
+        resizeBtn.style.display = "inline-block";
+
+        document
+          .querySelectorAll(".grid-wrapper:not(.stream-maximized)")
+          .forEach((el) => {
+            el.style.display = "none";
+          });
+        document.getElementById("video-grid").classList.add("maximized-grid");
+
+        // Small delay to allow CSS transitions to complete
+        setTimeout(() => {
+          // Force a reflow to ensure dimensions are updated
+          void wrapper.offsetHeight;
+
+          // Update canvas size and redraw ROIs
+          if (imgElement.complete && imgElement.naturalWidth > 0) {
+            roiCanvas.width = imgElement.offsetWidth;
+            roiCanvas.height = imgElement.offsetHeight;
+            drawAllRoiOverlays();
+          }
+        }, 50); // Small delay to allow CSS transitions
+      };
+
+      resizeBtn.onclick = (e) => {
+        e.stopPropagation();
+        wrapper.classList.remove("stream-maximized");
+        resizeBtn.style.display = "none";
+        fullBtn.style.display = "inline-block";
+
+        document.querySelectorAll(".grid-wrapper").forEach((el) => {
+          el.style.display = "block";
+        });
+        document
+          .getElementById("video-grid")
+          .classList.remove("maximized-grid");
+
+        // Small delay to allow CSS transitions to complete
+        setTimeout(() => {
+          // Force a reflow to ensure dimensions are updated
+          void wrapper.offsetHeight;
+
+          // Update canvas size and redraw ROIs
+          if (imgElement.complete && imgElement.naturalWidth > 0) {
+            roiCanvas.width = imgElement.offsetWidth;
+            roiCanvas.height = imgElement.offsetHeight;
+            drawAllRoiOverlays();
+          }
+        }, 50); // Small delay to allow CSS transitions
+      };
+
+      controls.querySelector(".analytics-btn").onclick = (e) => {
+        e.stopPropagation();
+        window.open(`/advanced-analytics?stream_id=${streamId}`, '_blank');
+      };
+
+      // Add recording functionality
+      const recordBtn = controls.querySelector(".record-btn");
+      recordBtn.onclick = (e) => {
+        e.stopPropagation();
+        toggleRecording(streamId, recordBtn);
+      };
+
+      wrapper.appendChild(controls);
+    }
+
+    function openAdvancedAnalytics(event) {
+      const streamId = event.currentTarget.closest('.grid-wrapper').id.replace('wrapper-', '');
+      window.open(`/advanced-analytics?stream_id=${streamId}`, '_blank');
+    }
+
+    function drawAllRoiOverlays() {
+      document.querySelectorAll(".grid-wrapper").forEach((wrapper) => {
+        const imgElement = wrapper.querySelector("img");
+        const roiCanvas = wrapper.querySelector(".roi-canvas");
+
+        // Skip if image hasn't loaded yet
+        if (!imgElement.complete || imgElement.naturalWidth === 0) return;
+
+        const streamId = imgElement.id;
+        const ctx = roiCanvas.getContext("2d");
+
+        // Clear the canvas
+        ctx.clearRect(0, 0, roiCanvas.width, roiCanvas.height);
+
+        // Get the natural dimensions of the image
+        const naturalWidth = imgElement.naturalWidth;
+        const naturalHeight = imgElement.naturalHeight;
+
+        // Get the displayed dimensions
+        const displayedWidth = imgElement.offsetWidth;
+        const displayedHeight = imgElement.offsetHeight;
+
+        // Calculate the scaling factors
+        const scaleX = displayedWidth / naturalWidth;
+        const scaleY = displayedHeight / naturalHeight;
+
+        // Update canvas size to match displayed image size
+        if (
+          roiCanvas.width !== displayedWidth ||
+          roiCanvas.height !== displayedHeight
+        ) {
+          roiCanvas.width = displayedWidth;
+          roiCanvas.height = displayedHeight;
+        }
+
+        const roisForStream = currentRois[streamId] || {};
+
+        // Set drawing styles
+        ctx.strokeStyle = "#0ff";
+        ctx.lineWidth = 2 * Math.min(scaleX, scaleY); // Scale line width with the display
+        ctx.fillStyle = "#0ff";
+
+        // Scale font size based on display size
+        const baseFontSize = 16;
+        const scaleFactor = Math.min(scaleX, scaleY);
+        ctx.font = `bold ${Math.max(10, baseFontSize * scaleFactor)}px Arial`;
+
+        // Draw each ROI
+        Object.entries(roisForStream).forEach(([roiName, poly]) => {
+          if (poly.length === 0) return;
+
+          ctx.beginPath();
+          poly.forEach((pt, i) => {
+            // Scale the coordinates to match the displayed image size
+            const x = pt[0] * roiCanvas.width;
+            const y = pt[1] * roiCanvas.height;
+            i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+          });
+          ctx.closePath();
+          ctx.stroke();
+
+          // Draw ROI name
+          if (poly.length > 0) {
+            const firstPointX = poly[0][0] * roiCanvas.width;
+            const firstPointY = poly[0][1] * roiCanvas.height;
+            ctx.fillText(roiName, firstPointX + 5, firstPointY + 20);
+          }
+        });
+      });
+    }
+
+    function startWebSocket(streamIds) {
+      const wsUrl = `ws://${location.hostname}/ws`;
+      const socket = new WebSocket(wsUrl);
+
+      socket.onopen = () => console.log("[WebSocket] Connected");
+      socket.onmessage = (event) => {
+        const data = JSON.parse(event.data);
+        const img = document.getElementById(data.stream_id);
+        if (img) {
+          // Update the stream-info-overlay with FPS and person_count first
+          const infoOverlay = document.getElementById(
+            `info-overlay-${data.stream_id}`
+          );
+          if (infoOverlay) {
+            infoOverlay.textContent = `FPS: ${data.fps} | Persons: ${data.person_count}`;
+            // Ensure the overlay is visible
+            infoOverlay.style.display = "block";
+          }
+
+          // Update the image source
+          img.onload = () => {
+            // After image loads, ensure ROI canvas is correctly sized and redraw ROIs
+            const roiCanvas = img.nextElementSibling; // roiCanvas is next sibling to img
+            if (roiCanvas && roiCanvas.tagName === "CANVAS") {
+              if (
+                roiCanvas.width !== img.offsetWidth ||
+                roiCanvas.height !== img.offsetHeight
+              ) {
+                roiCanvas.width = img.offsetWidth;
+                roiCanvas.height = img.offsetHeight;
+
+              }
+              drawAllRoiOverlays();
+            }
+          };
+          img.src = "data:image/jpeg;base64," + data.image;
+        } else {
+          console.warn(
+            `[WebSocket] Image element not found for stream_id: ${data.stream_id}`
+          );
+        }
+      };
+      socket.onerror = (err) => console.error("[WebSocket] Error:", err);
+      socket.onclose = (event) => {
+        console.warn(
+          `[WebSocket] Disconnected. Code: ${event.code}, Reason: ${event.reason}. Reconnecting in 5s...`
+        );
+        if (!event.wasClean) {
+          setTimeout(initStreams, 5000);
+        }
+      };
+    }
+
+    function showNotification(message, type = "success") {
+      const el = document.getElementById("notify");
+      el.textContent = message;
+      el.className = `notification ${type}`;
+      el.style.display = "block";
+      setTimeout(() => {
+        el.style.display = "none";
+        el.className = "";
+      }, 3000);
+    }
+
+    // --- Recording Functions ---
+    async function toggleRecording(streamId, recordBtn) {
+      try {
+        if (!recordingState[streamId] || !recordingState[streamId].isRecording) {
+          // Start recording
+          const response = await fetch('/api/recording/start', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ stream_id: streamId })
+          });
+
+          if (response.ok) {
+            const data = await response.json();
+            recordingState[streamId] = {
+              isRecording: true,
+              startTime: Date.now(),
+              recordId: data.record_id
+            };
+
+            // Update button appearance
+            recordBtn.style.backgroundColor = '#dc3545';
+            recordBtn.title = 'Stop Recording';
+            recordBtn.querySelector('svg').innerHTML = '<rect x="6" y="6" width="12" height="12" rx="2" ry="2"/>';
+
+            showNotification(`Recording started for ${streamId}`, 'success');
+          } else {
+            showNotification(`Failed to start recording for ${streamId}`, 'error');
+          }
+        } else {
+          // Stop recording
+          const response = await fetch('/api/recording/stop', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              stream_id: streamId,
+              record_id: recordingState[streamId].recordId
+            })
+          });
+
+          if (response.ok) {
+            const data = await response.json();
+            const duration = Math.round((Date.now() - recordingState[streamId].startTime) / 1000);
+
+            // Reset recording state
+            recordingState[streamId] = {
+              isRecording: false,
+              startTime: null,
+              recordId: null
+            };
+
+            // Update button appearance
+            recordBtn.style.backgroundColor = '';
+            recordBtn.title = 'Start Recording';
+            recordBtn.querySelector('svg').innerHTML = '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="3"/>';
+
+            showNotification(`Recording stopped for ${streamId}. Duration: ${duration}s`, 'success');
+          } else {
+            showNotification(`Failed to stop recording for ${streamId}`, 'error');
+          }
+        }
+      } catch (error) {
+        console.error('Recording error:', error);
+        showNotification(`Recording error for ${streamId}: ${error.message}`, 'error');
+      }
+    }
+
+    function updateRecordingButton(streamId, isRecording) {
+      const wrapper = document.getElementById(`wrapper-${streamId}`);
+      if (wrapper) {
+        const recordBtn = wrapper.querySelector('.record-btn');
+        if (recordBtn) {
+          if (isRecording) {
+            recordBtn.style.backgroundColor = '#dc3545';
+            recordBtn.title = 'Stop Recording';
+            recordBtn.querySelector('svg').innerHTML = '<rect x="6" y="6" width="12" height="12" rx="2" ry="2"/>';
+          } else {
+            recordBtn.style.backgroundColor = '';
+            recordBtn.title = 'Start Recording';
+            recordBtn.querySelector('svg').innerHTML = '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="3"/>';
+          }
+        }
+      }
+    }
+
+    function isBlackFrame(imageB64) {
+      // Simple check: if the base64 string is the same as a known black frame, treat as black
+      // (This is a fast heuristic; for a robust check, decode and check pixel data)
+      const BLACK_B64 = '...'; // Will be replaced at runtime with the backend's black frame b64
+      return imageB64 === BLACK_B64;
+    }
+
+    // Fetch all streams and render grids
+    async function renderAllGrids() {
+      const res = await fetch('/streams');
+      const streams = await res.json();
+      const gridContainer = document.getElementById('video-grid');
+      gridContainer.innerHTML = '';
+      streams.forEach(streamId => {
+        const grid = document.createElement('div');
+        grid.className = 'stream-grid-item';
+        grid.id = `grid-${streamId}`;
+        grid.innerHTML = `
+          <div class="stream-video-wrapper">
+            <img id="video-${streamId}" src="" alt="Stream ${streamId}" />
+            <div class="no-signal-overlay" id="no-signal-${streamId}" style="display:none;">No Signal</div>
+          </div>
+          <div class="stream-info">
+            <span id="fps-${streamId}">FPS: 0</span> |
+            <span id="persons-${streamId}">Persons: 0</span>
+          </div>
+        `;
+        gridContainer.appendChild(grid);
+        // Set up frame timeout for 'No Signal'
+        let frameTimeout = setTimeout(() => {
+          document.getElementById(`no-signal-${streamId}`).style.display = 'block';
+        }, 2000);
+        // Listen for frames
+        window.addEventListener(`frame-${streamId}`, e => {
+          clearTimeout(frameTimeout);
+          const { image, fps, person_count } = e.detail;
+          document.getElementById(`video-${streamId}`).src = `data:image/jpeg;base64,${image}`;
+          document.getElementById(`fps-${streamId}`).textContent = `FPS: ${fps ?? 0}`;
+          document.getElementById(`persons-${streamId}`).textContent = `Persons: ${person_count ?? 0}`;
+          document.getElementById(`no-signal-${streamId}`).style.display = 'none';
+          frameTimeout = setTimeout(() => {
+            document.getElementById(`no-signal-${streamId}`).style.display = 'block';
+          }, 2000);
+        });
+      });
+    }
+    // Call renderAllGrids on page load
+    renderAllGrids();
+  </script>
+</body>
+
+</html>

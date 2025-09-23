@@ -1,0 +1,1027 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Analytics Dashboard</title>
+    <link rel="stylesheet" href="/static/css/tracker_analisis_dashboard.css">
+</head>
+
+<body>
+    <div class="dashboard-container">
+        <div class="main-view">
+            <div class="video-container">
+                <div id="connection-status"
+                    style="position: absolute; top: 10px; left: 10px; z-index: 100; padding: 5px 10px; border-radius: 5px; color: white; font-weight: bold; background: rgba(0,0,0,0.7);">
+                    Connecting...
+                </div>
+                <img id="live-stream" src="" alt="Live Stream" style="width: 100%; height: 100%; object-fit: contain;">
+                <canvas id="roi-overlay" width="640" height="480"
+                    style="position: absolute; top: 0; left: 0; pointer-events: none;"></canvas>
+                <div id="no-stream-placeholder"
+                    style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); color: #666; font-size: 18px; text-align: center; z-index: 1;">
+                    <div style="font-size: 48px; margin-bottom: 10px;">📹</div>
+                    <div>Waiting for stream data...</div>
+                </div>
+            </div>
+        </div>
+        <div class="side-panel">
+            <div class="heatmap-container">
+                <h3>Crowd Density Heatmap</h3>
+                <img id="heatmap-img" src="" alt="Heatmap">
+            </div>
+            <div class="stats-container">
+                <h3>Advanced Statistics</h3>
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-icon">👥</div>
+                        <div class="stat-content">
+                            <div class="stat-label">Current Count</div>
+                            <div class="stat-value" id="person-count">0</div>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon">📊</div>
+                        <div class="stat-content">
+                            <div class="stat-label">Average Count</div>
+                            <div class="stat-value" id="average-count">0.0</div>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon">📈</div>
+                        <div class="stat-content">
+                            <div class="stat-label">Maximum Count</div>
+                            <div class="stat-value" id="maximum-count">0</div>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon">🔢</div>
+                        <div class="stat-content">
+                            <div class="stat-label">Total Detected</div>
+                            <div class="stat-value" id="total-detected">0</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="detailed-stats">
+                    <p>Crowd Alert: <span id="crowd-alert">No</span></p>
+                    <p>Crowd in ROI: <span id="crowd-count-in-roi">0</span></p>
+                    <p>Crowd Density: <span id="crowd-density">0.00</span></p>
+                    <p>Vehicle Count: <span id="vehicle-count">0</span></p>
+                    <p>Safety Alerts: <span id="safety-alerts">0</span></p>
+                    <p>Fire/Smoke: <span id="fire-alerts">0</span></p>
+                    <p>ROI Zones: <span id="roi-zones">0</span></p>
+                </div>
+            </div>
+            <div class="bev-container">
+                <h3>Bird's Eye View</h3>
+                <img id="bev-visualization-img" src="" alt="BEV Visualization"
+                    style="width: 100%; max-width: 400px; height: auto;">
+                <canvas id="bev-map-canvas" style="margin-top: 10px;"></canvas>
+            </div>
+            <div class="timeline-container">
+                <h3>Detection Timeline</h3>
+                <div class="timeline-controls">
+                    <select id="timeline-hours" class="timeline-select">
+                        <option value="1">Last 1 Hour</option>
+                        <option value="6">Last 6 Hours</option>
+                        <option value="12">Last 12 Hours</option>
+                        <option value="24" selected>Last 24 Hours</option>
+                        <option value="48">Last 48 Hours</option>
+                    </select>
+                    <button id="refresh-timeline" class="timeline-btn">Refresh</button>
+                </div>
+                <canvas id="timeline-chart" width="400" height="200"
+                    style="width: 100%; max-width: 400px; height: auto;"></canvas>
+                <div id="timeline-summary" class="timeline-summary">
+                    <p>Peak Hours: <span id="peak-hours">Loading...</span></p>
+                    <p>Max Count: <span id="max-count">0</span> | Avg Count: <span id="avg-count">0</span></p>
+                </div>
+            </div>
+
+            <!-- Advanced Peak Analysis -->
+            <div class="peak-analysis">
+                <h3>Peak Analysis</h3>
+                <div class="peak-list" id="peak-list">
+                    <div class="peak-item">
+                        <div class="peak-time">--:--</div>
+                        <div class="peak-count">0</div>
+                        <div class="peak-duration">-- min</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Alert History -->
+            <div class="alert-history">
+                <h3>Alert History</h3>
+                <div class="alert-list" id="alert-list">
+                    <div class="alert-item">
+                        <div class="alert-time">--:--</div>
+                        <div class="alert-type">No Alerts</div>
+                        <div class="alert-severity low">Normal</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Advanced Controls -->
+            <div class="advanced-controls">
+                <h3>Advanced Controls</h3>
+                <div class="control-group">
+                    <label>Detection Sensitivity:</label>
+                    <input type="range" id="sensitivity" min="0.1" max="1.0" step="0.1" value="0.5">
+                    <span id="sensitivity-value">0.5</span>
+                </div>
+                <div class="control-group">
+                    <label>Crowd Threshold:</label>
+                    <input type="range" id="crowd-threshold" min="1" max="100" step="1" value="50">
+                    <span id="threshold-value">50</span>
+                </div>
+                <div class="control-group">
+                    <label>Alert Level:</label>
+                    <select id="alert-level">
+                        <option value="low">Low</option>
+                        <option value="medium" selected>Medium</option>
+                        <option value="high">High</option>
+                    </select>
+                </div>
+                <button id="export-data" class="export-btn">Export Data</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (function () { // Start of IIFE
+            const urlParams = new URLSearchParams(window.location.search);
+            const streamId = urlParams.get('stream_id');
+
+            if (!streamId) {
+                document.body.innerHTML = `
+                    <div style="padding: 50px; text-align: center; font-family: Arial, sans-serif;">
+                        <h1>No Stream Selected</h1>
+                        <p>Please navigate to this page from a stream dashboard or add ?stream_id=YOUR_STREAM_ID to the URL.</p>
+                        <a href="/" style="color: #667eea; text-decoration: none;">← Back to Dashboard</a>
+                    </div>
+                `;
+                return; // Now this is valid
+            }
+
+            document.title = `Analytics for ${streamId}`;
+
+            const liveStreamImg = document.getElementById('live-stream');
+            const roiOverlay = document.getElementById('roi-overlay');
+            if (!roiOverlay) {
+                console.error('ROI overlay canvas not found');
+                return;
+            }
+
+            const heatmapImg = document.getElementById('heatmap-img');
+            const bevVisualizationImg = document.getElementById('bev-visualization-img');
+            const personCountSpan = document.getElementById('person-count');
+            const crowdAlertSpan = document.getElementById('crowd-alert');
+            const crowdCountInRoiSpan = document.getElementById('crowd-count-in-roi');
+            const crowdDensitySpan = document.getElementById('crowd-density');
+            const vehicleCountSpan = document.getElementById('vehicle-count');
+            const safetyAlertsSpan = document.getElementById('safety-alerts');
+            const fireAlertsSpan = document.getElementById('fire-alerts');
+            const roiZonesSpan = document.getElementById('roi-zones');
+            const noStreamPlaceholder = document.getElementById('no-stream-placeholder');
+
+            // Timeline elements
+            const timelineChart = document.getElementById('timeline-chart');
+            const timelineCtx = timelineChart.getContext('2d');
+            const timelineHours = document.getElementById('timeline-hours');
+            const refreshTimelineBtn = document.getElementById('refresh-timeline');
+            const peakHoursSpan = document.getElementById('peak-hours');
+            const maxCountSpan = document.getElementById('max-count');
+            const avgCountSpan = document.getElementById('avg-count');
+
+            // Advanced elements
+            const averageCountSpan = document.getElementById('average-count');
+            const maximumCountSpan = document.getElementById('maximum-count');
+            const totalDetectedSpan = document.getElementById('total-detected');
+            const peakList = document.getElementById('peak-list');
+            const alertList = document.getElementById('alert-list');
+            const sensitivitySlider = document.getElementById('sensitivity');
+            const sensitivityValue = document.getElementById('sensitivity-value');
+            const crowdThresholdSlider = document.getElementById('crowd-threshold');
+            const thresholdValue = document.getElementById('threshold-value');
+            const alertLevelSelect = document.getElementById('alert-level');
+            const exportDataBtn = document.getElementById('export-data');
+
+            const roiCtx = roiOverlay.getContext('2d');
+            if (!roiCtx) {
+                console.error('Could not get 2D context for ROI overlay');
+                return;
+            }
+
+            const bevMapCanvas = document.getElementById('bev-map-canvas');
+            if (!bevMapCanvas) {
+                console.error('BEV map canvas not found');
+                return;
+            }
+
+            const bevMapCtx = bevMapCanvas.getContext('2d');
+            if (!bevMapCtx) {
+                console.error('Could not get 2D context for BEV map canvas');
+                return;
+            }
+
+            // Initialize BEV canvas size
+            bevMapCanvas.width = 400;
+            bevMapCanvas.height = 300;
+
+            let ws;
+            let reconnectAttempts = 0;
+            const maxReconnectAttempts = 5;
+            const reconnectDelay = 3000;
+
+            function connectWebSocket() {
+                ws = new WebSocket(`ws://${window.location.host}/ws/analytics/${streamId}`);
+                setupWebSocketHandlers();
+            }
+
+            function setupWebSocketHandlers() {
+
+                ws.onopen = function () {
+                    console.log(`[WebSocket] Connection opened for stream: ${streamId}`);
+                    document.getElementById('connection-status').textContent = 'Connected';
+                    document.getElementById('connection-status').style.background = 'rgba(0,255,0,0.7)';
+                    reconnectAttempts = 0; // Reset reconnect attempts on successful connection
+
+                    // Reset data tracking
+                    dataReceivedCount = 0;
+                    isReceivingData = false;
+                    lastValidImageTime = 0;
+                    currentImageSrc = '';
+
+                    // Show placeholder initially
+                    if (noStreamPlaceholder) {
+                        noStreamPlaceholder.style.display = 'block';
+                        noStreamPlaceholder.innerHTML = `
+                            <div style="font-size: 48px; margin-bottom: 10px;">📡</div>
+                            <div>Connected. Waiting for data...</div>
+                        `;
+                    }
+                    liveStreamImg.style.display = 'none';
+
+                    // Initialize with basic displays
+                    createBasicHeatmap();
+                    createBasicBevVisualization();
+                    drawBasicBevMap();
+
+                    // Restart frame monitoring
+                    startFrameMonitor();
+
+                    // Start ping mechanism
+                    startPingMechanism();
+
+                    // Initialize timeline
+                    loadTimelineData();
+                };
+
+                ws.onerror = function (error) {
+                    console.error('[WebSocket] Error:', error);
+                    document.getElementById('connection-status').textContent = 'Error';
+                    document.getElementById('connection-status').style.background = 'rgba(255,0,0,0.7)';
+                };
+
+                ws.onclose = function () {
+                    console.log('[WebSocket] Connection closed.');
+                    document.getElementById('connection-status').textContent = 'Disconnected';
+                    document.getElementById('connection-status').style.background = 'rgba(255,165,0,0.7)';
+
+                    // Show placeholder when disconnected
+                    if (noStreamPlaceholder) {
+                        noStreamPlaceholder.style.display = 'block';
+                        noStreamPlaceholder.innerHTML = `
+                            <div style="font-size: 48px; margin-bottom: 10px;">🔌</div>
+                            <div>Connection lost. Reconnecting...</div>
+                        `;
+                    }
+                    liveStreamImg.style.display = 'none';
+
+                    // Attempt to reconnect
+                    if (reconnectAttempts < maxReconnectAttempts) {
+                        reconnectAttempts++;
+                        console.log(`[WebSocket] Attempting to reconnect (${reconnectAttempts}/${maxReconnectAttempts})...`);
+                        setTimeout(() => {
+                            connectWebSocket();
+                        }, reconnectDelay);
+                    } else {
+                        console.log('[WebSocket] Max reconnection attempts reached.');
+                        if (noStreamPlaceholder) {
+                            noStreamPlaceholder.innerHTML = `
+                                <div style="font-size: 48px; margin-bottom: 10px;">❌</div>
+                                <div>Connection failed. Please refresh the page.</div>
+                            `;
+                        }
+                    }
+                };
+
+                let analyticsTimeout = null;
+                let lastDataReceived = Date.now();
+                let dataReceivedCount = 0;
+                let isReceivingData = false;
+                let lastValidImageTime = 0;
+                let frameUpdateInterval = null;
+                let currentImageSrc = '';
+                let pingInterval = null;
+                let lastPongTime = Date.now();
+
+                ws.onmessage = function (event) {
+                    lastDataReceived = Date.now();
+                    lastPongTime = Date.now(); // Update pong time for any message
+                    dataReceivedCount++;
+                    isReceivingData = true;
+
+                    if (analyticsTimeout) clearTimeout(analyticsTimeout);
+
+                    // Reset timeout to 5 seconds for better responsiveness
+                    analyticsTimeout = setTimeout(() => {
+                        if (Date.now() - lastDataReceived > 5000) {
+                            document.getElementById('connection-status').textContent = 'No Data';
+                            document.getElementById('connection-status').style.background = 'rgba(255,0,0,0.7)';
+                            isReceivingData = false;
+
+                            // Show placeholder when no data for too long
+                            if (noStreamPlaceholder) {
+                                noStreamPlaceholder.style.display = 'block';
+                                noStreamPlaceholder.innerHTML = `
+                                <div style="font-size: 48px; margin-bottom: 10px;">📡</div>
+                                <div>Waiting for data...</div>
+                            `;
+                            }
+                            liveStreamImg.style.display = 'none';
+                        }
+                    }, 5000);
+
+                    try {
+                        const data = JSON.parse(event.data);
+                        console.log(`[WebSocket] Message #${dataReceivedCount} received:`, data);
+                        console.log('[WebSocket] Data keys:', Object.keys(data));
+                        console.log('[WebSocket] Image data length:', data.image ? data.image.length : 'No image data');
+
+                        // Validate data structure
+                        if (!data || typeof data !== 'object') {
+                            console.warn('[WebSocket] Invalid data structure received');
+                            return;
+                        }
+
+                        // Update live stream with better validation and frame management
+                        if (data.image && typeof data.image === 'string' && data.image.length > 100) {
+                            const newImageSrc = `data:image/jpeg;base64,${data.image}`;
+
+                            // Only update if this is a new frame (prevent repetition)
+                            if (newImageSrc !== currentImageSrc) {
+                                console.log(`[Debug] New frame received. Image data length: ${data.image.length}`);
+                                currentImageSrc = newImageSrc;
+                                lastValidImageTime = Date.now();
+
+                                // Create new image to avoid caching issues
+                                const newImage = new Image();
+                                newImage.onload = function () {
+                                    liveStreamImg.src = newImage.src;
+                                    liveStreamImg.style.display = 'block';
+                                    liveStreamImg.style.visibility = 'visible';
+
+                                    if (noStreamPlaceholder) {
+                                        noStreamPlaceholder.style.display = 'none';
+                                    }
+
+                                    document.getElementById('connection-status').textContent = 'Streaming';
+                                    document.getElementById('connection-status').style.background = 'rgba(0,255,0,0.7)';
+
+                                    console.log('[Debug] New frame displayed successfully');
+                                };
+
+                                newImage.onerror = function () {
+                                    console.error('[Debug] Failed to load new frame');
+                                    liveStreamImg.style.display = 'none';
+                                    if (noStreamPlaceholder) {
+                                        noStreamPlaceholder.style.display = 'block';
+                                        noStreamPlaceholder.innerHTML = `
+                                        <div style="font-size: 48px; margin-bottom: 10px;">⚠️</div>
+                                        <div>Frame load error</div>
+                                    `;
+                                    }
+                                };
+
+                                newImage.src = newImageSrc;
+                            } else {
+                                console.log('[Debug] Duplicate frame detected, skipping update');
+                            }
+
+                        } else {
+                            console.warn('[Debug] No valid image data in message. Image data:', data.image ? `length: ${data.image.length}` : 'undefined');
+
+                            // Only show placeholder if we haven't received valid data recently
+                            if (!isReceivingData || dataReceivedCount < 3) {
+                                liveStreamImg.style.display = 'none';
+                                if (noStreamPlaceholder) {
+                                    noStreamPlaceholder.style.display = 'block';
+                                    noStreamPlaceholder.innerHTML = `
+                                    <div style="font-size: 48px; margin-bottom: 10px;">📷</div>
+                                    <div>Processing frame...</div>
+                                `;
+                                }
+                                document.getElementById('connection-status').textContent = 'Processing';
+                                document.getElementById('connection-status').style.background = 'rgba(255,165,0,0.7)';
+                            }
+                        }
+
+                        // Update statistics
+                        personCountSpan.textContent = data.person_count ?? '0';
+
+                        // Update crowd alert with visual emphasis
+                        const isCrowded = data.crowd_alert;
+                        crowdAlertSpan.textContent = (isCrowded ? 'Yes' : 'No');
+                        crowdAlertSpan.style.color = isCrowded ? '#ff4444' : '#44ff44';
+                        crowdAlertSpan.style.fontWeight = isCrowded ? 'bold' : 'normal';
+
+                        crowdCountInRoiSpan.textContent = data.crowd_count_in_roi ?? '0';
+                        crowdDensitySpan.textContent = (data.crowd_density ? data.crowd_density.toFixed(3) : '0.000');
+                        vehicleCountSpan.textContent = data.vehicle_count ?? '0';
+                        safetyAlertsSpan.textContent = data.safety_alerts ?? '0';
+                        fireAlertsSpan.textContent = data.fire_alerts ?? '0';
+                        roiZonesSpan.textContent = data.roi_zones ?? '0';
+
+                        // Update advanced statistics
+                        updateAdvancedStatistics(data);
+
+                        // Update heatmap
+                        if (data.heatmap_image) {
+                            heatmapImg.src = `data:image/jpeg;base64,${data.heatmap_image}`;
+                        } else {
+                            createBasicHeatmap();
+                        }
+
+                        // Update BEV visualization
+                        if (data.bev_visualization) {
+                            bevVisualizationImg.src = `data:image/jpeg;base64,${data.bev_visualization}`;
+                        } else {
+                            createBasicBevVisualization();
+                        }
+
+                        // Update ROI overlay when image loads
+                        liveStreamImg.onload = () => {
+                            if (roiOverlay && liveStreamImg.clientWidth > 0 && liveStreamImg.clientHeight > 0) {
+                                roiOverlay.width = liveStreamImg.clientWidth;
+                                roiOverlay.height = liveStreamImg.clientHeight;
+                                drawRoiOverlay(data.roi_data);
+                            }
+                        };
+
+                        // Also update ROI overlay immediately if image is already loaded
+                        if (liveStreamImg.complete && liveStreamImg.naturalWidth > 0) {
+                            if (roiOverlay && liveStreamImg.clientWidth > 0 && liveStreamImg.clientHeight > 0) {
+                                roiOverlay.width = liveStreamImg.clientWidth;
+                                roiOverlay.height = liveStreamImg.clientHeight;
+                                drawRoiOverlay(data.roi_data);
+                            }
+                        }
+
+                        // Draw BEV map
+                        if (data.bev_data) {
+                            drawBevMap(data.bev_data);
+                        } else {
+                            drawBasicBevMap();
+                        }
+                    } catch (error) {
+                        console.error('Error processing analytics data:', error);
+                    }
+                };
+            }
+
+            // Initialize the WebSocket connection
+            connectWebSocket();
+
+            // Cleanup function
+            function cleanup() {
+                if (frameUpdateInterval) {
+                    clearInterval(frameUpdateInterval);
+                }
+                if (pingInterval) {
+                    clearInterval(pingInterval);
+                }
+                if (analyticsTimeout) {
+                    clearTimeout(analyticsTimeout);
+                }
+                if (ws && ws.readyState === WebSocket.OPEN) {
+                    ws.close();
+                }
+            }
+
+            // Cleanup on page unload
+            window.addEventListener('beforeunload', cleanup);
+            window.addEventListener('unload', cleanup);
+
+            // Frame freshness monitor
+            function startFrameMonitor() {
+                if (frameUpdateInterval) {
+                    clearInterval(frameUpdateInterval);
+                }
+
+                frameUpdateInterval = setInterval(() => {
+                    const now = Date.now();
+                    const timeSinceLastFrame = now - lastValidImageTime;
+
+                    // If no new frame for more than 10 seconds, show warning
+                    if (timeSinceLastFrame > 10000 && lastValidImageTime > 0) {
+                        console.warn('[Frame Monitor] No new frames received for', Math.round(timeSinceLastFrame / 1000), 'seconds');
+
+                        if (noStreamPlaceholder) {
+                            noStreamPlaceholder.style.display = 'block';
+                            noStreamPlaceholder.innerHTML = `
+                                <div style="font-size: 48px; margin-bottom: 10px;">⏰</div>
+                                <div>No new frames for ${Math.round(timeSinceLastFrame / 1000)}s</div>
+                            `;
+                        }
+
+                        document.getElementById('connection-status').textContent = 'Stale Data';
+                        document.getElementById('connection-status').style.background = 'rgba(255,165,0,0.7)';
+                    }
+                }, 2000); // Check every 2 seconds
+            }
+
+            // Start frame monitoring
+            startFrameMonitor();
+
+            // Ping mechanism to keep connection alive
+            function startPingMechanism() {
+                if (pingInterval) {
+                    clearInterval(pingInterval);
+                }
+
+                pingInterval = setInterval(() => {
+                    if (ws && ws.readyState === WebSocket.OPEN) {
+                        const now = Date.now();
+                        const timeSinceLastPong = now - lastPongTime;
+
+                        // If no response for more than 30 seconds, consider connection dead
+                        if (timeSinceLastPong > 30000) {
+                            console.warn('[Ping] No response for', Math.round(timeSinceLastPong / 1000), 'seconds, closing connection');
+                            ws.close();
+                            return;
+                        }
+
+                        // Send ping every 10 seconds
+                        if (timeSinceLastPong > 10000) {
+                            try {
+                                ws.send(JSON.stringify({ type: 'ping', timestamp: now }));
+                                console.log('[Ping] Sent ping');
+                            } catch (error) {
+                                console.error('[Ping] Failed to send ping:', error);
+                            }
+                        }
+                    }
+                }, 5000); // Check every 5 seconds
+            }
+
+            function drawBevMap(bevData) {
+                if (!bevData || !bevMapCanvas || !bevMapCtx) return;
+
+                bevMapCtx.clearRect(0, 0, bevMapCanvas.width, bevMapCanvas.height);
+                drawBevGrid();
+
+                if (bevData.roi_polygons) {
+                    bevMapCtx.strokeStyle = 'cyan';
+                    bevMapCtx.lineWidth = 2;
+                    bevData.roi_polygons.forEach((polygon, index) => {
+                        if (polygon && polygon.length > 2) {
+                            bevMapCtx.beginPath();
+                            bevMapCtx.moveTo(polygon[0][0], polygon[0][1]);
+                            for (let i = 1; i < polygon.length; i++) {
+                                bevMapCtx.lineTo(polygon[i][0], polygon[i][1]);
+                            }
+                            bevMapCtx.closePath();
+                            bevMapCtx.stroke();
+                        }
+                    });
+                }
+
+                if (bevData.points && bevData.points.length > 0) {
+                    bevMapCtx.fillStyle = 'yellow';
+                    bevData.points.forEach(point => {
+                        bevMapCtx.beginPath();
+                        bevMapCtx.arc(point[0], point[1], 5, 0, 2 * Math.PI);
+                        bevMapCtx.fill();
+                    });
+                }
+            }
+
+            function drawRoiOverlay(roiData) {
+                if (!roiData || !roiOverlay) return;
+
+                const w = roiOverlay.width;
+                const h = roiOverlay.height;
+                roiCtx.clearRect(0, 0, w, h);
+                roiCtx.strokeStyle = 'cyan';
+                roiCtx.lineWidth = 2;
+                roiCtx.fillStyle = 'rgba(0, 255, 255, 0.1)';
+
+                for (const roiName in roiData) {
+                    const polygon = roiData[roiName];
+                    if (polygon && polygon.length > 2) {
+                        roiCtx.beginPath();
+                        roiCtx.moveTo(polygon[0][0] * w, polygon[0][1] * h);
+                        for (let i = 1; i < polygon.length; i++) {
+                            roiCtx.lineTo(polygon[i][0] * w, polygon[i][1] * h);
+                        }
+                        roiCtx.closePath();
+                        roiCtx.stroke();
+                        roiCtx.fill();
+
+                        roiCtx.fillStyle = 'cyan';
+                        roiCtx.font = 'bold 16px Arial';
+                        roiCtx.fillText(roiName, polygon[0][0] * w + 5, polygon[0][1] * h + 20);
+                        roiCtx.fillStyle = 'rgba(0, 255, 255, 0.1)';
+                    }
+                }
+            }
+
+            function drawBevGrid() {
+                const gridSize = 50;
+                bevMapCtx.strokeStyle = '#444';
+                bevMapCtx.lineWidth = 1;
+
+                for (let x = 0; x <= bevMapCanvas.width; x += gridSize) {
+                    bevMapCtx.beginPath();
+                    bevMapCtx.moveTo(x, 0);
+                    bevMapCtx.lineTo(x, bevMapCanvas.height);
+                    bevMapCtx.stroke();
+                }
+
+                for (let y = 0; y <= bevMapCanvas.height; y += gridSize) {
+                    bevMapCtx.beginPath();
+                    bevMapCtx.moveTo(0, y);
+                    bevMapCtx.lineTo(bevMapCanvas.width, y);
+                    bevMapCtx.stroke();
+                }
+            }
+
+            function createBasicHeatmap() {
+                const canvas = document.createElement('canvas');
+                canvas.width = 500;
+                canvas.height = 500;
+                const ctx = canvas.getContext('2d');
+
+                const gradient = ctx.createRadialGradient(250, 250, 0, 250, 250, 250);
+                gradient.addColorStop(0, 'rgba(0, 0, 128, 0.3)');
+                gradient.addColorStop(1, 'rgba(0, 0, 64, 0.1)');
+                ctx.fillStyle = gradient;
+                ctx.fillRect(0, 0, 500, 500);
+
+                ctx.fillStyle = 'white';
+                ctx.font = 'bold 20px Arial';
+                ctx.textAlign = 'center';
+                ctx.fillText('No Detection Data', 250, 250);
+
+                heatmapImg.src = canvas.toDataURL();
+            }
+
+            function createBasicBevVisualization() {
+                const canvas = document.createElement('canvas');
+                canvas.width = 500;
+                canvas.height = 500;
+                const ctx = canvas.getContext('2d');
+
+                // Dark background
+                ctx.fillStyle = '#1e1e2e';
+                ctx.fillRect(0, 0, 500, 500);
+
+                // Grid
+                ctx.strokeStyle = '#444';
+                ctx.lineWidth = 1;
+                for (let x = 0; x <= 500; x += 50) {
+                    ctx.beginPath();
+                    ctx.moveTo(x, 0);
+                    ctx.lineTo(x, 500);
+                    ctx.stroke();
+                }
+                for (let y = 0; y <= 500; y += 50) {
+                    ctx.beginPath();
+                    ctx.moveTo(0, y);
+                    ctx.lineTo(500, y);
+                    ctx.stroke();
+                }
+
+                ctx.fillStyle = 'white';
+                ctx.font = 'bold 20px Arial';
+                ctx.textAlign = 'center';
+                ctx.fillText('No BEV Data', 250, 250);
+
+                bevVisualizationImg.src = canvas.toDataURL();
+            }
+
+            function drawBasicBevMap() {
+                if (!bevMapCanvas || !bevMapCtx) return;
+
+                bevMapCtx.clearRect(0, 0, bevMapCanvas.width, bevMapCanvas.height);
+                bevMapCtx.fillStyle = '#1a1a2e';
+                bevMapCtx.fillRect(0, 0, bevMapCanvas.width, bevMapCanvas.height);
+                drawBevGrid();
+
+                bevMapCtx.fillStyle = 'white';
+                bevMapCtx.font = 'bold 16px Arial';
+                bevMapCtx.textAlign = 'center';
+                bevMapCtx.fillText('Bird\'s Eye View', bevMapCanvas.width / 2, bevMapCanvas.height / 2);
+            }
+
+            // Timeline functionality
+            function setupTimelineEventListeners() {
+                if (refreshTimelineBtn) {
+                    refreshTimelineBtn.addEventListener('click', loadTimelineData);
+                }
+                if (timelineHours) {
+                    timelineHours.addEventListener('change', loadTimelineData);
+                }
+            }
+
+            async function loadTimelineData() {
+                if (!streamId) return;
+
+                try {
+                    const hours = timelineHours ? timelineHours.value : 24;
+                    const response = await fetch(`/api/timeline/${streamId}?hours_back=${hours}`);
+                    const data = await response.json();
+
+                    if (data.timeline) {
+                        drawTimelineChart(data.timeline);
+                    }
+
+                    // Load summary data
+                    const summaryResponse = await fetch(`/api/timeline/${streamId}/summary?hours_back=${hours}`);
+                    const summaryData = await summaryResponse.json();
+
+                    if (summaryData.summary) {
+                        updateTimelineSummary(summaryData.summary);
+                    }
+                } catch (error) {
+                    console.error('Error loading timeline data:', error);
+                }
+            }
+
+            function drawTimelineChart(timelineData) {
+                if (!timelineCtx || !timelineData.length) return;
+
+                const canvas = timelineChart;
+                const ctx = timelineCtx;
+                const width = canvas.width;
+                const height = canvas.height;
+                const padding = 40;
+
+                // Clear canvas
+                ctx.clearRect(0, 0, width, height);
+
+                // Set background
+                ctx.fillStyle = '#1a1a2e';
+                ctx.fillRect(0, 0, width, height);
+
+                // Find min/max values
+                const personCounts = timelineData.map(d => d.person_count);
+                const maxCount = Math.max(...personCounts);
+                const minCount = Math.min(...personCounts);
+                const range = maxCount - minCount || 1;
+
+                // Draw grid
+                ctx.strokeStyle = '#444';
+                ctx.lineWidth = 1;
+                for (let i = 0; i <= 5; i++) {
+                    const y = padding + (height - 2 * padding) * i / 5;
+                    ctx.beginPath();
+                    ctx.moveTo(padding, y);
+                    ctx.lineTo(width - padding, y);
+                    ctx.stroke();
+                }
+
+                // Draw timeline line
+                ctx.strokeStyle = '#4ecdc4';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+
+                timelineData.forEach((point, index) => {
+                    const x = padding + (width - 2 * padding) * index / (timelineData.length - 1);
+                    const y = height - padding - ((point.person_count - minCount) / range) * (height - 2 * padding);
+
+                    if (index === 0) {
+                        ctx.moveTo(x, y);
+                    } else {
+                        ctx.lineTo(x, y);
+                    }
+                });
+
+                ctx.stroke();
+
+                // Draw data points
+                ctx.fillStyle = '#4ecdc4';
+                timelineData.forEach((point, index) => {
+                    const x = padding + (width - 2 * padding) * index / (timelineData.length - 1);
+                    const y = height - padding - ((point.person_count - minCount) / range) * (height - 2 * padding);
+
+                    ctx.beginPath();
+                    ctx.arc(x, y, 3, 0, 2 * Math.PI);
+                    ctx.fill();
+                });
+
+                // Draw labels
+                ctx.fillStyle = 'white';
+                ctx.font = '12px Arial';
+                ctx.textAlign = 'center';
+
+                // Y-axis labels
+                for (let i = 0; i <= 5; i++) {
+                    const value = minCount + (range * i / 5);
+                    const y = padding + (height - 2 * padding) * i / 5;
+                    ctx.fillText(Math.round(value).toString(), padding - 10, y + 4);
+                }
+
+                // X-axis labels (time)
+                const timeLabels = [];
+                const step = Math.max(1, Math.floor(timelineData.length / 5));
+                for (let i = 0; i < timelineData.length; i += step) {
+                    timeLabels.push({
+                        index: i,
+                        time: timelineData[i].time_str
+                    });
+                }
+
+                timeLabels.forEach(label => {
+                    const x = padding + (width - 2 * padding) * label.index / (timelineData.length - 1);
+                    ctx.fillText(label.time, x, height - padding + 20);
+                });
+
+                // Title
+                ctx.fillStyle = 'white';
+                ctx.font = 'bold 14px Arial';
+                ctx.textAlign = 'center';
+                ctx.fillText('Person Count Over Time', width / 2, 20);
+            }
+
+            function updateTimelineSummary(summary) {
+                if (peakHoursSpan) {
+                    const peakHours = summary.peak_hours.map(h => `${h.hour}:00 (${h.avg_count})`).join(', ');
+                    peakHoursSpan.textContent = peakHours || 'None';
+                }
+                if (maxCountSpan) {
+                    maxCountSpan.textContent = summary.max_person_count;
+                }
+                if (avgCountSpan) {
+                    avgCountSpan.textContent = summary.avg_person_count;
+                }
+            }
+
+            // Initialize timeline event listeners
+            setupTimelineEventListeners();
+
+            // Advanced functionality
+            let historicalData = [];
+            let totalDetectedCount = 0;
+
+            // Update advanced statistics
+            function updateAdvancedStatistics(data) {
+                // Add to historical data
+                historicalData.push({
+                    timestamp: Date.now(),
+                    person_count: data.person_count || 0,
+                    crowd_density: data.crowd_density || 0
+                });
+
+                // Keep only last 1000 points
+                if (historicalData.length > 1000) {
+                    historicalData = historicalData.slice(-1000);
+                }
+
+                // Update total detected
+                totalDetectedCount += data.person_count || 0;
+                if (totalDetectedSpan) {
+                    totalDetectedSpan.textContent = totalDetectedCount;
+                }
+
+                // Calculate and update average
+                if (historicalData.length > 0 && averageCountSpan) {
+                    const avg = historicalData.reduce((sum, point) => sum + point.person_count, 0) / historicalData.length;
+                    averageCountSpan.textContent = avg.toFixed(1);
+                }
+
+                // Update maximum
+                if (historicalData.length > 0 && maximumCountSpan) {
+                    const max = Math.max(...historicalData.map(point => point.person_count));
+                    maximumCountSpan.textContent = max;
+                }
+
+                // Update peak analysis
+                updatePeakAnalysis();
+
+                // Update alert history
+                updateAlertHistory(data);
+            }
+
+            // Update peak analysis
+            function updatePeakAnalysis() {
+                if (!peakList || historicalData.length < 10) return;
+
+                const recentData = historicalData.slice(-50); // Last 50 points
+                const avgCount = recentData.reduce((sum, point) => sum + point.person_count, 0) / recentData.length;
+                const threshold = avgCount * 1.5; // 50% above average
+
+                const peaks = recentData.filter(point => point.person_count >= threshold);
+
+                if (peaks.length > 0) {
+                    const latestPeak = peaks[peaks.length - 1];
+                    const timeStr = new Date(latestPeak.timestamp).toLocaleTimeString('en-US', {
+                        hour: '2-digit',
+                        minute: '2-digit'
+                    });
+
+                    peakList.innerHTML = `
+                        <div class="peak-item">
+                            <div class="peak-time">${timeStr}</div>
+                            <div class="peak-count">${latestPeak.person_count}</div>
+                            <div class="peak-duration">${Math.round((Date.now() - latestPeak.timestamp) / 60000)} min</div>
+                        </div>
+                    `;
+                }
+            }
+
+            // Update alert history
+            function updateAlertHistory(data) {
+                if (!alertList) return;
+
+                const isHighDensity = data.crowd_density > 0.5;
+                const isHighCount = data.person_count > 50;
+
+                if (isHighDensity || isHighCount) {
+                    const timeStr = new Date().toLocaleTimeString('en-US', {
+                        hour: '2-digit',
+                        minute: '2-digit'
+                    });
+
+                    const alertType = isHighDensity ? 'High Density' : 'High Count';
+                    const severity = data.person_count > 80 ? 'high' : 'medium';
+
+                    alertList.innerHTML = `
+                        <div class="alert-item">
+                            <div class="alert-time">${timeStr}</div>
+                            <div class="alert-type">${alertType}</div>
+                            <div class="alert-severity ${severity}">${severity === 'high' ? 'Critical' : 'Warning'}</div>
+                        </div>
+                    `;
+                }
+            }
+
+            // Setup advanced controls
+            function setupAdvancedControls() {
+                if (sensitivitySlider && sensitivityValue) {
+                    sensitivitySlider.addEventListener('input', function (e) {
+                        sensitivityValue.textContent = e.target.value;
+                    });
+                }
+
+                if (crowdThresholdSlider && thresholdValue) {
+                    crowdThresholdSlider.addEventListener('input', function (e) {
+                        thresholdValue.textContent = e.target.value;
+                    });
+                }
+
+                if (exportDataBtn) {
+                    exportDataBtn.addEventListener('click', function () {
+                        exportAnalyticsData();
+                    });
+                }
+            }
+
+            // Export analytics data
+            function exportAnalyticsData() {
+                const data = {
+                    stream_id: streamId,
+                    timestamp: new Date().toISOString(),
+                    current_data: {
+                        person_count: personCountSpan.textContent,
+                        crowd_alert: crowdAlertSpan.textContent,
+                        crowd_density: crowdDensitySpan.textContent,
+                        total_detected: totalDetectedCount
+                    },
+                    historical_data: historicalData,
+                    settings: {
+                        sensitivity: sensitivitySlider ? sensitivitySlider.value : 0.5,
+                        crowd_threshold: crowdThresholdSlider ? crowdThresholdSlider.value : 50,
+                        alert_level: alertLevelSelect ? alertLevelSelect.value : 'medium'
+                    }
+                };
+
+                const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `analytics_${streamId}_${Date.now()}.json`;
+                a.click();
+                URL.revokeObjectURL(url);
+            }
+
+            // Initialize advanced controls
+            setupAdvancedControls();
+        })(); // End of IIFE
+    </script>
+</body>
+
+</html>

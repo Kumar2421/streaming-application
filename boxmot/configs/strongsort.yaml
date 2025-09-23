@@ -1,0 +1,5 @@
+max_age: 50
+max_iou_dist: 0.7
+n_init: 3
+nn_budget: 100
+ema_alpha: 0.9

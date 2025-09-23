@@ -1,0 +1,4 @@
+{
+  "model": "yolov8n.pt",
+  "tracker": "deepocsort"
+}

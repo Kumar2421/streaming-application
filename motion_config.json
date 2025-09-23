@@ -1,0 +1,23 @@
+{
+    "motion_threshold": 0.1,
+    "motion_contour_area": 1000,
+    "motion_frames": 3,
+    "stationary_threshold": 0.8,
+    "stationary_interval": 50,
+    "masks": {
+        "enabled": true,
+        "auto_generate": false
+    },
+    "regions": {
+        "enabled": true,
+        "required_zones": [
+            "entrance",
+            "parking"
+        ]
+    },
+    "performance": {
+        "max_fps": 30,
+        "skip_frames": 1,
+        "resize_factor": 0.5
+    }
+}

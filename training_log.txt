@@ -1,0 +1,6 @@
+2025-07-10 12:03:37,794 - INFO - [START] OCR training script initiated.
+2025-07-10 12:05:41,379 - INFO - [START] OCR training script initiated.
+2025-07-10 12:08:09,219 - INFO - [START] OCR training script initiated.
+2025-07-10 12:08:22,546 - INFO - [START] OCR training script initiated.
+2025-08-28 18:35:49,846 - INFO - [START] OCR training script initiated.
+2025-08-29 10:45:08,622 - INFO - Starting training with augmentations...

@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Homography Calibration</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/css/homography_setup.css">
+</head>
+
+<body>
+    <div class="container">
+        <header class="header">
+            <h1>Homography Calibration</h1>
+            <p>Set up Bird's Eye View transformation for each camera stream</p>
+            <nav class="nav">
+                <a href="/" class="nav-link">← Back to Dashboard</a>
+                <a href="/advanced-analytics" class="nav-link">Advanced Analytics Dashboard</a>
+                <a href="#" id="go-to-analytics" class="nav-link" style="display: none;">📊 View Advanced Analytics</a>
+            </nav>
+        </header>
+
+        <div class="stream-selector">
+            <label for="stream-select">Select Stream:</label>
+            <select id="stream-select" class="select">
+                <option value="">Choose a stream...</option>
+            </select>
+            <div class="status-indicator">
+                <span id="calibration-status" class="status-text">No stream selected</span>
+            </div>
+        </div>
+
+        <div id="calibration-panel" class="calibration-panel" style="display: none;">
+            <div class="instructions">
+                <h3>Instructions:</h3>
+                <ol>
+                    <li><strong>Camera View:</strong> Click on 4 corner points of a rectangular area (e.g., a room
+                        floor)</li>
+                    <li><strong>Bird's Eye View:</strong> Click on the same 4 points in the desired top-down view</li>
+                    <li>Points should be clicked in the same order on both views</li>
+                    <li>Click "Calculate & Save" to generate the homography matrix</li>
+                </ol>
+            </div>
+
+            <div class="views-container">
+                <div class="view-panel">
+                    <h3>Camera View</h3>
+                    <div class="canvas-container">
+                        <img id="camera-image" alt="Camera Stream">
+                        <canvas id="camera-canvas"></canvas>
+                        <div id="camera-placeholder" class="placeholder">
+                            <p>No live frame available</p>
+                            <small>Make sure the stream is active</small>
+                        </div>
+                    </div>
+                    <div class="point-counter">
+                        <span>Points selected: <span id="camera-points-count">0</span>/4</span>
+                        <button id="clear-camera-points" class="btn btn-small">Clear Points</button>
+                    </div>
+                </div>
+
+                <div class="view-panel">
+                    <h3>Bird's Eye View (Target)</h3>
+                    <div class="canvas-container">
+                        <canvas id="bev-canvas" width="500" height="500"></canvas>
+                        <div class="bev-grid"></div>
+                    </div>
+                    <div class="point-counter">
+                        <span>Points selected: <span id="bev-points-count">0</span>/4</span>
+                        <button id="clear-bev-points" class="btn btn-small">Clear Points</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="controls">
+                <button id="calculate-homography" class="btn btn-primary" disabled>
+                    Calculate & Save Homography
+                </button>
+                <button id="test-homography" class="btn btn-secondary" disabled>
+                    Test Current Setup
+                </button>
+                <button id="delete-homography" class="btn btn-danger" disabled>
+                    Delete Calibration
+                </button>
+            </div>
+
+            <div class="results">
+                <div id="homography-matrix" class="matrix-display" style="display: none;">
+                    <h4>Homography Matrix:</h4>
+                    <pre id="matrix-values"></pre>
+                </div>
+                <div id="test-results" class="test-results" style="display: none;">
+                    <h4>Test Results:</h4>
+                    <div id="test-output"></div>
+                </div>
+            </div>
+        </div>
+
+        <div id="existing-calibrations" class="existing-calibrations">
+            <h3>Existing Calibrations</h3>
+            <div id="calibrations-list" class="calibrations-grid">
+                <p class="no-calibrations">No calibrations found</p>
+            </div>
+        </div>
+    </div>
+
+    <div id="notification" class="notification"></div>
+
+    <script>
+        // Global state
+        let currentStreamId = '';
+        let cameraPoints = [];
+        let bevPoints = [];
+        let existingCalibrations = {};
+
+        // Canvas elements
+        let cameraCanvas, cameraCtx;
+        let bevCanvas, bevCtx;
+
+        // Initialize the page
+        document.addEventListener('DOMContentLoaded', () => {
+            initializeElements();
+            loadStreams();
+            loadExistingCalibrations();
+            setupEventListeners();
+        });
+
+        function initializeElements() {
+            cameraCanvas = document.getElementById('camera-canvas');
+            cameraCtx = cameraCanvas.getContext('2d');
+            bevCanvas = document.getElementById('bev-canvas');
+            bevCtx = bevCanvas.getContext('2d');
+
+            // Draw grid on BEV canvas
+            drawBevGrid();
+        }
+
+        function setupEventListeners() {
+            document.getElementById('stream-select').addEventListener('change', handleStreamSelection);
+            document.getElementById('clear-camera-points').addEventListener('click', clearCameraPoints);
+            document.getElementById('clear-bev-points').addEventListener('click', clearBevPoints);
+            document.getElementById('calculate-homography').addEventListener('click', calculateHomography);
+            document.getElementById('test-homography').addEventListener('click', testHomography);
+            document.getElementById('delete-homography').addEventListener('click', deleteHomography);
+
+            cameraCanvas.addEventListener('click', handleCameraClick);
+            bevCanvas.addEventListener('click', handleBevClick);
+
+            // Add analytics navigation
+            document.getElementById('go-to-analytics').addEventListener('click', (e) => {
+                e.preventDefault();
+                if (currentStreamId) {
+                    window.open(`/advanced-analytics?stream_id=${currentStreamId}`, '_blank');
+                }
+            });
+        }
+
+        async function loadStreams() {
+            try {
+                const response = await fetch('/streams');
+                const streams = await response.json();
+                const select = document.getElementById('stream-select');
+
+                select.innerHTML = '<option value="">Choose a stream...</option>';
+                streams.forEach(streamId => {
+                    const option = document.createElement('option');
+                    option.value = streamId;
+                    option.textContent = streamId;
+                    select.appendChild(option);
+                });
+            } catch (error) {
+                showNotification('Failed to load streams: ' + error.message, 'error');
+            }
+        }
+
+        async function loadExistingCalibrations() {
+            try {
+                const response = await fetch('/api/homography');
+                existingCalibrations = await response.json();
+                updateCalibrationsDisplay();
+            } catch (error) {
+                console.error('Failed to load existing calibrations:', error);
+            }
+        }
+
+        function updateCalibrationsDisplay() {
+            const container = document.getElementById('calibrations-list');
+            const streams = Object.keys(existingCalibrations);
+
+            if (streams.length === 0) {
+                container.innerHTML = '<p class="no-calibrations">No calibrations found</p>';
+                return;
+            }
+
+            container.innerHTML = '';
+            streams.forEach(streamId => {
+                const calibration = existingCalibrations[streamId];
+                const card = document.createElement('div');
+                card.className = 'calibration-card';
+                card.innerHTML = `
+                    <h4>${streamId}</h4>
+                    <p>Created: ${new Date(calibration.timestamp * 1000).toLocaleString()}</p>
+                    <div class="calibration-actions">
+                        <button class="btn btn-small" onclick="loadCalibration('${streamId}')">Load</button>
+                        <button class="btn btn-small btn-danger" onclick="deleteCalibrationCard('${streamId}')">Delete</button>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function handleStreamSelection(event) {
+            currentStreamId = event.target.value;
+            const panel = document.getElementById('calibration-panel');
+            const status = document.getElementById('calibration-status');
+
+            if (currentStreamId) {
+                panel.style.display = 'block';
+                status.textContent = `Stream: ${currentStreamId}`;
+                status.className = 'status-text status-active';
+                loadStreamFrame();
+                checkExistingCalibration();
+            } else {
+                panel.style.display = 'none';
+                status.textContent = 'No stream selected';
+                status.className = 'status-text';
+            }
+
+            resetPoints();
+        }
+
+        async function loadStreamFrame() {
+            const img = document.getElementById('camera-image');
+            const placeholder = document.getElementById('camera-placeholder');
+
+            try {
+                // Get current frame from the main dashboard
+                const wsUrl = `ws://${location.hostname}/ws`;
+                const socket = new WebSocket(wsUrl);
+                let frameReceived = false;
+
+                socket.onmessage = (event) => {
+                    const data = JSON.parse(event.data);
+                    if (data.stream_id === currentStreamId && !frameReceived) {
+                        frameReceived = true;
+                        img.src = "data:image/jpeg;base64," + data.image;
+                        img.style.display = 'block';
+                        placeholder.style.display = 'none';
+
+                        img.onload = () => {
+                            // Ensure canvas covers the entire image area
+                            const container = img.parentElement;
+                            const imgAspect = img.naturalWidth / img.naturalHeight;
+                            const containerAspect = container.offsetWidth / container.offsetHeight;
+
+                            let canvasWidth, canvasHeight;
+                            if (imgAspect > containerAspect) {
+                                canvasWidth = container.offsetWidth;
+                                canvasHeight = container.offsetWidth / imgAspect;
+                            } else {
+                                canvasHeight = container.offsetHeight;
+                                canvasWidth = container.offsetHeight * imgAspect;
+                            }
+
+                            cameraCanvas.width = canvasWidth;
+                            cameraCanvas.height = canvasHeight;
+
+                            // Position canvas to match image
+                            cameraCanvas.style.width = canvasWidth + 'px';
+                            cameraCanvas.style.height = canvasHeight + 'px';
+
+                            drawCameraPoints();
+                        };
+
+                        socket.close();
+                    }
+                };
+
+                socket.onerror = () => {
+                    img.style.display = 'none';
+                    placeholder.style.display = 'flex';
+                };
+
+                setTimeout(() => {
+                    if (!frameReceived) {
+                        socket.close();
+                        img.style.display = 'none';
+                        placeholder.style.display = 'flex';
+                    }
+                }, 5000);
+
+            } catch (error) {
+                img.style.display = 'none';
+                placeholder.style.display = 'flex';
+            }
+        }
+
+        function checkExistingCalibration() {
+            const deleteBtn = document.getElementById('delete-homography');
+            const testBtn = document.getElementById('test-homography');
+
+            if (existingCalibrations[currentStreamId]) {
+                deleteBtn.disabled = false;
+                testBtn.disabled = false;
+                showNotification(`Existing calibration found for ${currentStreamId}`, 'info');
+            } else {
+                deleteBtn.disabled = true;
+                testBtn.disabled = true;
+            }
+        }
+
+        function handleCameraClick(event) {
+            if (cameraPoints.length >= 4) return;
+
+            const rect = cameraCanvas.getBoundingClientRect();
+            const x = (event.clientX - rect.left) * (cameraCanvas.width / rect.width);
+            const y = (event.clientY - rect.top) * (cameraCanvas.height / rect.height);
+
+            // Ensure points are within canvas bounds
+            if (x >= 0 && x <= cameraCanvas.width && y >= 0 && y <= cameraCanvas.height) {
+                cameraPoints.push([x, y]);
+                updatePointCounters();
+                drawCameraPoints();
+                updateCalculateButton();
+            }
+        }
+
+        function handleBevClick(event) {
+            if (bevPoints.length >= 4) return;
+
+            const rect = bevCanvas.getBoundingClientRect();
+            const x = (event.clientX - rect.left) * (bevCanvas.width / rect.width);
+            const y = (event.clientY - rect.top) * (bevCanvas.height / rect.height);
+
+            bevPoints.push([x, y]);
+            updatePointCounters();
+            drawBevPoints();
+            updateCalculateButton();
+        }
+
+        function drawCameraPoints() {
+            cameraCtx.clearRect(0, 0, cameraCanvas.width, cameraCanvas.height);
+
+            cameraPoints.forEach((point, index) => {
+                cameraCtx.fillStyle = '#ff6b6b';
+                cameraCtx.beginPath();
+                cameraCtx.arc(point[0], point[1], 8, 0, 2 * Math.PI);
+                cameraCtx.fill();
+
+                cameraCtx.fillStyle = 'white';
+                cameraCtx.font = 'bold 14px Arial';
+                cameraCtx.textAlign = 'center';
+                cameraCtx.fillText((index + 1).toString(), point[0], point[1] + 5);
+            });
+
+            // Draw lines between points
+            if (cameraPoints.length > 1) {
+                cameraCtx.strokeStyle = '#ff6b6b';
+                cameraCtx.lineWidth = 2;
+                cameraCtx.beginPath();
+                cameraCtx.moveTo(cameraPoints[0][0], cameraPoints[0][1]);
+                for (let i = 1; i < cameraPoints.length; i++) {
+                    cameraCtx.lineTo(cameraPoints[i][0], cameraPoints[i][1]);
+                }
+                if (cameraPoints.length === 4) {
+                    cameraCtx.closePath();
+                }
+                cameraCtx.stroke();
+            }
+        }
+
+        function drawBevPoints() {
+            bevCtx.clearRect(0, 0, bevCanvas.width, bevCanvas.height);
+            drawBevGrid();
+
+            bevPoints.forEach((point, index) => {
+                bevCtx.fillStyle = '#4ecdc4';
+                bevCtx.beginPath();
+                bevCtx.arc(point[0], point[1], 8, 0, 2 * Math.PI);
+                bevCtx.fill();
+
+                bevCtx.fillStyle = 'white';
+                bevCtx.font = 'bold 14px Arial';
+                bevCtx.textAlign = 'center';
+                bevCtx.fillText((index + 1).toString(), point[0], point[1] + 5);
+            });
+
+            // Draw lines between points
+            if (bevPoints.length > 1) {
+                bevCtx.strokeStyle = '#4ecdc4';
+                bevCtx.lineWidth = 2;
+                bevCtx.beginPath();
+                bevCtx.moveTo(bevPoints[0][0], bevPoints[0][1]);
+                for (let i = 1; i < bevPoints.length; i++) {
+                    bevCtx.lineTo(bevPoints[i][0], bevPoints[i][1]);
+                }
+                if (bevPoints.length === 4) {
+                    bevCtx.closePath();
+                }
+                bevCtx.stroke();
+            }
+        }
+
+        function drawBevGrid() {
+            const gridSize = 50;
+            bevCtx.strokeStyle = '#e0e0e0';
+            bevCtx.lineWidth = 1;
+
+            // Vertical lines
+            for (let x = 0; x <= bevCanvas.width; x += gridSize) {
+                bevCtx.beginPath();
+                bevCtx.moveTo(x, 0);
+                bevCtx.lineTo(x, bevCanvas.height);
+                bevCtx.stroke();
+            }
+
+            // Horizontal lines
+            for (let y = 0; y <= bevCanvas.height; y += gridSize) {
+                bevCtx.beginPath();
+                bevCtx.moveTo(0, y);
+                bevCtx.lineTo(bevCanvas.width, y);
+                bevCtx.stroke();
+            }
+        }
+
+        function updatePointCounters() {
+            document.getElementById('camera-points-count').textContent = cameraPoints.length;
+            document.getElementById('bev-points-count').textContent = bevPoints.length;
+        }
+
+        function updateCalculateButton() {
+            const btn = document.getElementById('calculate-homography');
+            btn.disabled = cameraPoints.length !== 4 || bevPoints.length !== 4;
+        }
+
+        function clearCameraPoints() {
+            cameraPoints = [];
+            updatePointCounters();
+            drawCameraPoints();
+            updateCalculateButton();
+        }
+
+        function clearBevPoints() {
+            bevPoints = [];
+            updatePointCounters();
+            drawBevPoints();
+            updateCalculateButton();
+        }
+
+        function resetPoints() {
+            clearCameraPoints();
+            clearBevPoints();
+            document.getElementById('homography-matrix').style.display = 'none';
+            document.getElementById('test-results').style.display = 'none';
+        }
+
+        async function calculateHomography() {
+            if (cameraPoints.length !== 4 || bevPoints.length !== 4) {
+                showNotification('Please select exactly 4 points on both views', 'error');
+                return;
+            }
+
+            const btn = document.getElementById('calculate-homography');
+            btn.disabled = true;
+            btn.textContent = 'Calculating...';
+
+            try {
+                const response = await fetch(`/api/homography/${currentStreamId}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        source_points: cameraPoints,
+                        dest_points: bevPoints
+                    })
+                });
+
+                const result = await response.json();
+
+                if (response.ok) {
+                    showNotification('Homography matrix calculated and saved successfully!', 'success');
+                    displayMatrix(result.matrix);
+                    await loadExistingCalibrations();
+                    checkExistingCalibration();
+
+                    // Show analytics link
+                    document.getElementById('go-to-analytics').style.display = 'inline-block';
+                } else {
+                    throw new Error(result.error || 'Failed to calculate homography');
+                }
+            } catch (error) {
+                showNotification('Error: ' + error.message, 'error');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Calculate & Save Homography';
+            }
+        }
+
+        function displayMatrix(matrix) {
+            const container = document.getElementById('homography-matrix');
+            const values = document.getElementById('matrix-values');
+
+            let matrixText = '';
+            for (let i = 0; i < 3; i++) {
+                matrixText += '[';
+                for (let j = 0; j < 3; j++) {
+                    matrixText += matrix[i][j].toFixed(6);
+                    if (j < 2) matrixText += ', ';
+                }
+                matrixText += ']\n';
+            }
+
+            values.textContent = matrixText;
+            container.style.display = 'block';
+        }
+
+        async function testHomography() {
+            // This would test the homography by transforming some test points
+            showNotification('Test functionality coming soon...', 'info');
+        }
+
+        async function deleteHomography() {
+            if (!confirm(`Are you sure you want to delete the calibration for ${currentStreamId}?`)) {
+                return;
+            }
+
+            try {
+                const response = await fetch(`/api/homography/${currentStreamId}`, {
+                    method: 'DELETE'
+                });
+
+                const result = await response.json();
+
+                if (response.ok) {
+                    showNotification('Calibration deleted successfully!', 'success');
+                    await loadExistingCalibrations();
+                    checkExistingCalibration();
+                    resetPoints();
+                } else {
+                    throw new Error(result.error || 'Failed to delete calibration');
+                }
+            } catch (error) {
+                showNotification('Error: ' + error.message, 'error');
+            }
+        }
+
+        function loadCalibration(streamId) {
+            document.getElementById('stream-select').value = streamId;
+            handleStreamSelection({ target: { value: streamId } });
+        }
+
+        async function deleteCalibrationCard(streamId) {
+            if (!confirm(`Are you sure you want to delete the calibration for ${streamId}?`)) {
+                return;
+            }
+
+            try {
+                const response = await fetch(`/api/homography/${streamId}`, {
+                    method: 'DELETE'
+                });
+
+                if (response.ok) {
+                    await loadExistingCalibrations();
+                    if (currentStreamId === streamId) {
+                        checkExistingCalibration();
+                    }
+                    showNotification(`Calibration for ${streamId} deleted successfully!`, 'success');
+                } else {
+                    const result = await response.json();
+                    throw new Error(result.error || 'Failed to delete calibration');
+                }
+            } catch (error) {
+                showNotification('Error: ' + error.message, 'error');
+            }
+        }
+
+        function showNotification(message, type = 'info') {
+            const notification = document.getElementById('notification');
+            notification.textContent = message;
+            notification.className = `notification ${type} show`;
+
+            setTimeout(() => {
+                notification.classList.remove('show');
+            }, 4000);
+        }
+    </script>
+</body>
+
+</html>
