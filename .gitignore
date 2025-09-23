@@ -111,6 +111,45 @@ src/weights/
 src2/resized_plates/
 src2/fire_smoke_detection*/
 
+# src2 specific ignores
+src2/*.pt
+src2/*.onnx
+src2/*.engine
+src2/*.weights
+src2/*.pb
+src2/*.pth
+src2/*.h5
+src2/*.hdf5
+src2/*.pkl
+src2/*.joblib
+src2/*.bin
+src2/*.pth.tar
+src2/*.jpg
+src2/*.jpeg
+src2/*.png
+src2/*.gif
+src2/*.bmp
+src2/*.tiff
+src2/*.tif
+src2/*.mp4
+src2/*.avi
+src2/*.mov
+src2/*.mkv
+src2/*.mpg
+src2/*.mpeg
+src2/*.wmv
+src2/*.flv
+src2/*.webm
+src2/safty/
+src2/__pycache__/
+src2/*.db
+src2/*.sqlite3
+
+# Dataset directories - completely ignored
+Annotate_PPE-*/
+forest-fire-and-smoke-*/
+handwash--*/
+
 # ============================================
 # Logs and temporary files
 # ============================================
