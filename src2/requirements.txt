@@ -1,5 +1,5 @@
 flask==2.3.3
-flask-socketio==5.3.4
+flask-socketio==5.6.1
 opencv-python-headless>=4.8.0
 easyocr>=1.7.0
 ultralytics>=8.0.0
